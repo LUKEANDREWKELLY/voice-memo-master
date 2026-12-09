@@ -1,5 +1,15 @@
 [
 {
+"sha": "3d51878",
+"date": "2026-12-09T13:52:33-05:00",
+"msg": "Moved older songs to the overflow shelves so the site stays fast"
+},
+{
+"sha": "9903939",
+"date": "2026-09-27T12:42:39-04:00",
+"msg": "Build log data"
+},
+{
 "sha": "2f4ed27",
 "date": "2026-09-27T12:42:30-04:00",
 "msg": "Tidied up the gallery: removed 11 duplicate copies of songs that were on there twice"
@@ -988,15 +998,5 @@
 "sha": "b7030f1",
 "date": "2026-09-26T21:36:37-04:00",
 "msg": "Stronger TAPE: 180 Hz-4.5 kHz band-limit, mid bump, more drive, wow/flutter, hiss"
-},
-{
-"sha": "240a880",
-"date": "2026-09-26T21:33:58-04:00",
-"msg": "Storage fix (per-item fallback, persistent storage), PHONE toggle, plain words, less boom, beige cells, Human Tradition brand"
-},
-{
-"sha": "274800e",
-"date": "2026-09-26T21:27:39-04:00",
-"msg": "Spreadsheet redesign: Volume up to +12 dB with preview limiter, per-memo Tape toggle"
 }
 ]
