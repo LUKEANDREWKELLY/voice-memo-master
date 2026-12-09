@@ -1,0 +1,1 @@
+{"id":"45395e150aea4e08a9dc","lang":"en","model":"whisper-small","speech":true,"words":4,"text":"Here's some notes See","segs":[{"s":3.4,"e":4.7,"t":"Here's some notes","w":[[3.36,0.9,"Here's"],[4.26,0.12,"some"],[4.38,0.32,"notes"]]},{"s":7.2,"e":8.1,"t":"See","w":[[7.2,0.9,"See"]]}]}

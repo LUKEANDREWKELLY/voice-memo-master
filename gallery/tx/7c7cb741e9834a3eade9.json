@@ -1,0 +1,1 @@
+{"id":"7c7cb741e9834a3eade9","lang":"en","model":"whisper-small","speech":true,"words":6,"text":"the other humans can let's see","segs":[{"s":84.5,"e":85.9,"t":"the other humans can","w":[[84.48,0.12,"the"],[84.6,0.38,"other"],[84.98,0.62,"humans"],[85.6,0.32,"can"]]},{"s":88.8,"e":89.3,"t":"let's see","w":[[88.75,0.35,"let's"],[89.1,0.18,"see"]]}]}
