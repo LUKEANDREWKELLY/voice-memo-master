@@ -1,5 +1,20 @@
 [
 {
+"sha": "1f76bf8",
+"date": "2026-12-09T15:08:10-05:00",
+"msg": "Transcripts land in the public archive: a court-record dock under each spoken song, tap a line to jump there, and search finds words inside recordings"
+},
+{
+"sha": "ac6d7a5",
+"date": "2026-12-09T15:07:10-05:00",
+"msg": "Writing down the words: 105 of 824 songs transcribed so far (45 with words in them)"
+},
+{
+"sha": "e591624",
+"date": "2026-12-09T15:03:42-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "ece20f2",
 "date": "2026-12-09T15:03:41-05:00",
 "msg": "The app gets THE TAPE, the archive room with filters, and on-device auto-tagging"
@@ -983,20 +998,5 @@
 "sha": "f0ab531",
 "date": "2026-09-26T22:17:48-04:00",
 "msg": "Subtext under the name + send-me-money buttons, and a public build log of tonight's changes"
-},
-{
-"sha": "b72a38e",
-"date": "2026-09-26T22:17:45-04:00",
-"msg": "Subtext under the name + send-me-money buttons"
-},
-{
-"sha": "033784f",
-"date": "2026-09-26T22:16:02-04:00",
-"msg": "Luke's Daily Flirting Tips card at the very top"
-},
-{
-"sha": "eb71aa4",
-"date": "2026-09-26T22:14:52-04:00",
-"msg": "Fix songs stuck on Waiting (missing audio, watchdog, never-stuck queue), iPhone-safe photo adding, service worker skips portfolio/gallery/json, denser phone layout"
 }
 ]
