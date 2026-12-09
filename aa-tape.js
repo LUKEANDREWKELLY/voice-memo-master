@@ -9,7 +9,7 @@ function create(o){
   host.innerHTML = `<div class="tp-bar">
     <button data-t="rew" title="Back (hold to scrub)" aria-label="Scrub back">◀◀</button><button data-t="ff" title="Forward (hold to scrub)" aria-label="Scrub forward">▶▶</button>
     <button data-t="out" title="Zoom out" aria-label="Zoom out">−</button><button data-t="in" title="Zoom in" aria-label="Zoom in">+</button><button data-t="fit" title="Whole archive">ALL</button>
-    <button data-t="rnd" title="Jump to a random moment">⚄ RANDOM</button>
+    <button data-t="rnd" title="Jump to a random moment">⚄ RANDOM</button><button data-t="hk-" title="Previous song, straight to its catchy part">◀ HOOK</button><button data-t="hk+" title="Next song, straight to its catchy part">HOOK ▶</button>
     <span class="tp-z"></span><span class="tp-h">THE TAPE</span></div>
     <div class="tp-cv"><canvas></canvas><div class="tp-ph"></div></div>
     <div class="tp-ro" aria-live="off"></div>`;
@@ -106,7 +106,9 @@ function create(o){
   const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + p2(s % 60); };
   const hrs = s => (s / 3600).toFixed(1) + 'h';
   function zoom(f, cx){ const X = curX(); const np = Math.min(400, Math.max(fitPps, pps * f)); if (np === pps) return; pps = np; layout(); dirty = true; }
-  function seekHere(play){ let i = pos.i; if (items[i] && items[i].pass === false){ const j = nextPass(i, 1); if (j < 0) return; i = j; pos = {i, off: 0}; }
+  // landing on a skipped clip snaps to the nearest playable one, whichever side is closer in time
+  function seekHere(play){ let i = pos.i; if (items[i] && items[i].pass === false){ const a = nextPass(i, 1), b = nextPass(i, -1); if (a < 0 && b < 0) return;
+      const X = curX(), da = a < 0 ? Infinity : x0[a] - X, db = b < 0 ? Infinity : X - (x0[b] + items[b].len * pps); i = da <= db ? a : b; pos = {i, off: i === a ? 0 : Math.max(0, items[b].len - 0.5)}; if (i === b) pos.off = 0; }
     const it = items[i]; if (it) o.onSeek(it, Math.min(pos.off, Math.max(0, it.len - 0.3)), play); dirty = true; }
   function moveBy(px){ const X = Math.min(x0[items.length], Math.max(0, curX() + px)); pos = at(X); dirty = true; }
   // pointer: drag to scrub, two fingers to zoom
@@ -125,6 +127,9 @@ function create(o){
     if (t === 'rew' || t === 'ff'){ const dir = t === 'ff' ? 1 : -1; moveBy(dir * W * .12); let n = 0; clearInterval(holdT); holdT = setInterval(() => { n++; moveBy(dir * W * Math.min(.5, .04 + n * .01)); }, 60);
       const stop = () => { clearInterval(holdT); holdT = null; seekHere(true); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); }; window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop); }
     else if (t === 'in') zoom(2.5); else if (t === 'out') zoom(1 / 2.5); else if (t === 'fit'){ pps = fitPps; layout(); dirty = true; }
+    else if (t === 'hk+' || t === 'hk-'){ const j = nextPass(pos.i + (t === 'hk+' ? 1 : -1), t === 'hk+' ? 1 : -1); if (j < 0) return; const it = items[j];
+      const c = it.peaks && it.peaks.length && window.AA && AA.catchyFromPeaks ? AA.catchyFromPeaks(it.peaks, it.len) : null; pos = {i: j, off: c ? Math.max(0, c.c) : 0};
+      if (pps < 2){ pps = Math.min(400, Math.max(fitPps, 2)); layout(); } seekHere(true); }
     else if (t === 'rnd'){ const ok = items.map((x, i) => i).filter(i => items[i].pass !== false); if (!ok.length) return; const i = ok[Math.floor(Math.random() * ok.length)]; pos = {i, off: Math.random() * items[i].len * .9}; if (pps < 0.5){ pps = Math.min(400, Math.max(fitPps, 3)); layout(); } seekHere(true); } });
   // follow playback
   (function loop(){ if (!dragging && o.now){ const n = o.now(); if (n && byKey.has(n.key)){ const i = byKey.get(n.key), off = n.frac * items[i].len; if (i !== pos.i || Math.abs(off - pos.off) * pps > 0.4){ pos = {i, off}; dirty = true; } } }

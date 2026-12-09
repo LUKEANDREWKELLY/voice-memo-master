@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091517">
+<link rel="stylesheet" href="../aa.css?v=202612091520">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -55,17 +55,17 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
   <div class="lib"><input type="search" id="q" placeholder="search songs" aria-label="Search songs">
     <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="az">A–Z</option><option value="added">Just added</option><option value="long">Longest</option><option value="short">Shortest</option></select>
     <select id="titles" aria-label="How titles look" title="Titles: rename everything at once (display only)"></select><span class="count" id="count"></span></div>
-  <div class="room" id="room"><div class="roomx"><button id="roomT" aria-expanded="true">Archive room ▾</button></div><div id="roomBody"><div class="stats" id="stats"></div><div class="heat" id="heat"></div></div><div class="chips" id="chips"></div></div>
+  <div class="room" id="room"><div class="roomx"><button id="roomT" aria-expanded="true">Archive room ▾</button></div><div id="roomBody"><div class="stats" id="stats"></div><div class="heat" id="heat"></div><div class="themes" id="themes" hidden></div></div><div class="chips" id="chips"></div></div>
   <div class="listwrap"><div class="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Bucket</span><span class="vh-w">Wave</span><span>↗</span><span>⤓</span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
   <div class="msg" id="msg">loading the archive<span class="cur"></span></div>
   <footer>Public archive, published from <a href="../">AUDIO ARCHIVER</a>. The deck up top changes how every song plays, just on your device. <span id="build"></span></footer>
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091517"></script>
-<script src="../aa-room.js?v=202612091517"></script>
-<script src="../aa-tape.js?v=202612091517"></script>
-<script src="../aa-tx.js?v=202612091517"></script>
+<script src="../aa-player.js?v=202612091520"></script>
+<script src="../aa-room.js?v=202612091520"></script>
+<script src="../aa-tape.js?v=202612091520"></script>
+<script src="../aa-tx.js?v=202612091520"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -130,13 +130,45 @@ function syncDock(force, open){ const k = P.currentKey; if (!k || (DK.closed() &
   if (!TX.has(k)){ if (!force) DK.hide(); return; } const s = byId.get(k); DK.show(k, s ? dn(s) + ' · ' + AA.bookDate(tms(s)) : '', TX.peek(k) || false, {open}); DK.setQuery($('#q').value.trim());
   TX.get(k).then(t => { if (P.currentKey === k && DK.key() === k) DK.show(k, s ? dn(s) + ' · ' + AA.bookDate(tms(s)) : '', t, {open}); }); }
 TX.index().then(ix => { if (ix.size && songs.length){ songs.forEach(x => x._s = null); render(); } });
+// THEMES: a visual memoir. themes.json comes from the archive's transcript worker; missing or odd files just hide this
+let TH = null, thSel = new Set(); try { thSel = new Set(JSON.parse(localStorage.getItem('aa_gal_theme') || '[]')); } catch(e){}
+fetch('themes.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { TH = normThemes(j); if (TH && TH.list.length){ songs.forEach(x => x._s = null); render(); } }).catch(() => {});
+function normThemes(j){ if (!j) return null; let raw = j.clusters || j.themes || [];
+  if (!Array.isArray(raw)) raw = Object.entries(raw).map(([id, v]) => Object.assign({id}, typeof v === 'string' ? {label: v} : v));
+  const list = raw.map((c, i) => ({id: String(c.id != null ? c.id : i), name: c.label || c.name || c.title || ('theme ' + (i + 1)), words: c.keywords || c.words || c.terms || [], blurb: c.summary || c.desc || c.description || ''}));
+  const st = new Map(), xy = new Map(), src = j.song_theme || j.songs || j.assign || {};
+  const put = (id, v) => { if (v == null) return; if (typeof v === 'object' && !Array.isArray(v)){ const t = v.theme != null ? v.theme : v.cluster != null ? v.cluster : v.t; if (t != null) st.set(id, String(t)); if (v.x != null && v.y != null) xy.set(id, [+v.x, +v.y]); else if (Array.isArray(v.xy)) xy.set(id, v.xy.map(Number)); } else st.set(id, String(Array.isArray(v) ? v[0] : v)); };
+  if (Array.isArray(src)) src.forEach(v => v && put(v.id, v)); else for (const k in src) put(k, src[k]);
+  const m = j.map || j.coords || j.xy || j.points || {}; if (Array.isArray(m)) m.forEach(v => v && v.id && xy.set(v.id, [+(v.x != null ? v.x : v[0]), +(v.y != null ? v.y : v[1])])); else for (const k in m){ const v = m[k]; if (Array.isArray(v)) xy.set(k, v.map(Number)); else if (v && v.x != null) xy.set(k, [+v.x, +v.y]); }
+  for (const c of list) c.n = 0; const byT = new Map(list.map(c => [c.id, c])); for (const [, t] of st){ const c = byT.get(t); if (c) c.n++; }
+  return {list: list.filter(c => c.n).sort((a, b) => b.n - a.n), st, xy, byT}; }
+const thOf = x => TH ? TH.st.get(x.id) : null;
+const THC = ['#8a0303','#1d4e89','#2f6b2f','#7a4b00','#5b2a86','#00666b','#a0522d','#4d4d4d','#b8860b','#6b1f4f','#335c67','#7f5539'];
+function drawThemes(){ const el = $('#themes'); if (!TH || !TH.list.length){ el.hidden = true; return; } el.hidden = false;
+  const vis = new Map(); for (const x of shown){ const t = thOf(x); if (t != null) vis.set(t, (vis.get(t) || 0) + 1); }
+  el.innerHTML = `<div class="th-h"><b>THEMES</b><span>a visual memoir · choose your own adventure: tap a theme to walk through it on the tape</span>${thSel.size ? '<button data-th="">show every theme</button>' : ''}</div>`
+    + (TH.xy.size ? '<canvas class="th-map" aria-label="Map of themes"></canvas>' : '')
+    + `<div class="th-g">${TH.list.map((c, i) => `<button data-th="${escH(c.id)}" class="${thSel.has(c.id) ? 'on' : ''}" title="${escH(c.blurb || c.words.slice(0, 8).join(', '))}"><i style="background:${THC[i % THC.length]}"></i><b>${escH(c.name)}</b><em>${(vis.get(c.id) || 0)}/${c.n}</em><small>${escH(c.words.slice(0, 4).join(' · '))}</small></button>`).join('')}</div>`;
+  const cv = el.querySelector('.th-map'); if (cv) drawThMap(cv); }
+function drawThMap(cv){ const d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * d; cv.height = H * d; const c = cv.getContext('2d'); c.scale(d, d);
+  const pts = [...TH.xy.entries()]; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [, [x, y]] of pts){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const sx = x => 8 + (x - x0) / ((x1 - x0) || 1) * (W - 16), sy = y => 8 + (y - y0) / ((y1 - y0) || 1) * (H - 16), idx = new Map(TH.list.map((t, i) => [t.id, i])), ok = new Set(shown.map(x => x.id)), cen = new Map();
+  cv._pts = [];
+  for (const [id, [x, y]] of pts){ const t = TH.st.get(id), i = idx.get(t), px = sx(x), py = sy(y); c.globalAlpha = ok.has(id) ? .85 : .12; c.fillStyle = i == null ? '#999' : THC[i % THC.length]; c.fillRect(px - 2, py - 2, 4, 4); cv._pts.push([px, py, id]);
+    if (t != null){ const q = cen.get(t) || [0, 0, 0]; q[0] += px; q[1] += py; q[2]++; cen.set(t, q); } }
+  c.globalAlpha = 1; c.font = '700 10px ui-monospace,monospace'; c.textAlign = 'center';
+  for (const [t, [a, b, n]] of cen){ const th = TH.byT.get(t); if (!th || n < 3) continue; const lx = a / n, ly = b / n; c.lineWidth = 3; c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--cell').trim() || '#fff'; c.strokeText(th.name, lx, ly); c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#111'; c.fillText(th.name, lx, ly); } }
+$('#themes').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b){ const id = b.dataset.th; if (!id) thSel.clear(); else if (thSel.has(id)) thSel.delete(id); else thSel.add(id);
+    try { localStorage.setItem('aa_gal_theme', JSON.stringify([...thSel])); } catch(err){} scrollTo({top: 0}); render(); return; }
+  const cv = e.target.closest('.th-map'); if (cv && cv._pts){ const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; let best = null, bd = 144; for (const [x, y, id] of cv._pts){ const dd = (x - X) ** 2 + (y - Y) ** 2; if (dd < bd){ bd = dd; best = id; } }
+    const s = best && byId.get(best); if (s){ tapeMode = false; P.play(s, shown); reveal(s); } } });
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
   if (q.length >= 3 && !txAll && TX.count()){ txAll = true; TX.loadAll((d, n) => { $('#count').textContent = `searching transcripts ${d}/${n}`; }).then(() => { songs.forEach(x => x._s = null); render(); }); }
-  shown = songs.filter(s => AAROOM.pass(F, s._it) && (!q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s) + ' ' + AATX.textOf(TX.peek(s.id))).toLowerCase())).includes(q))).sort(SORTS[sortMode] || SORTS.new);
+  shown = songs.filter(s => (!thSel.size || !TH || thSel.has(thOf(s))) && AAROOM.pass(F, s._it) && (!q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s) + ' ' + AATX.textOf(TX.peek(s.id))).toLowerCase())).includes(q))).sort(SORTS[sortMode] || SORTS.new);
   hitMap = null; if (q.length >= 2 && TX.ready()){ hitMap = new Map(); for (const x of shown){ const h = AATX.find(TX.peek(x.id), q); if (h.length) hitMap.set(x.id, h); } }
   DK.setQuery(q);
-  drawRoom(); feedTape();
+  drawRoom(); drawThemes(); feedTape();
   rowH = rowHeight(); listEl.style.height = shown.length * rowH + 'px';
   $('#count').textContent = songs.length ? `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}` : '';
   vS = vE = -1; drawRows(true);
@@ -209,7 +241,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091517.';
+$('#build').textContent = 'Build 202612091520.';
 })();
 </script>
 </body>

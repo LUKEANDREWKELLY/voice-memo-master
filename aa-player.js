@@ -523,5 +523,5 @@ const ordn = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th','st','nd','
 const bookDay = ms => { if (!ms) return ''; const d = new Date(ms); return isNaN(d) ? '' : `${MONTHS[d.getMonth()]} ${ordn(d.getDate())}, ${d.getFullYear()}`; };
 const bookTime = ms => { if (!ms) return ''; const d = new Date(ms); if (isNaN(d)) return ''; const h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const bookDate = ms => ms ? bookDay(ms) + ' · ' + bookTime(ms) : '';
-window.AA = { bookDay, bookTime, bookDate, VOICE_MODES, voiceClass, voiceMode, voiceOk, stemOf, nameDate, titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
+window.AA = { catchyFromPeaks, bookDay, bookTime, bookDate, VOICE_MODES, voiceClass, voiceMode, voiceOk, stemOf, nameDate, titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
 })();
