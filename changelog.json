@@ -1,5 +1,15 @@
 [
 {
+"sha": "0be5afc",
+"date": "2026-12-09T14:54:14-05:00",
+"msg": "Every song now knows what it is: piano, guitar, singing, talking, room noise and more, plus a type (demo, instrumental, memoir, poem, master). The archive gets a stats strip, a heat map of when things were recorded, and include/exclude filter chips with a big No voice button"
+},
+{
+"sha": "4270479",
+"date": "2026-12-09T14:52:27-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "7037cda",
 "date": "2026-12-09T14:52:26-05:00",
 "msg": "Name tag fixed to plain lowercase luke andrew kelly, and the whole grid now runs edge to edge with no empty margins"
@@ -988,15 +998,5 @@
 "sha": "ed770b8",
 "date": "2026-09-26T22:10:19-04:00",
 "msg": "portfolio: remove photo 8d93a621432decf1 from pics.json"
-},
-{
-"sha": "1ac409c",
-"date": "2026-09-26T22:09:50-04:00",
-"msg": "portfolio: add 1 photo to pics.json"
-},
-{
-"sha": "be043a7",
-"date": "2026-09-26T22:09:49-04:00",
-"msg": "portfolio: add photo 8d93a621432decf1"
 }
 ]
