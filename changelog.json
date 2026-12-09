@@ -1,5 +1,15 @@
 [
 {
+"sha": "1717f2c",
+"date": "2026-12-09T14:47:57-05:00",
+"msg": "Phone tidy-up: the artist name shows in full on the archive, and the control grid folds away behind FX so you see way more songs"
+},
+{
+"sha": "d20edcf",
+"date": "2026-12-09T14:47:20-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "8f95008",
 "date": "2026-12-09T14:47:19-05:00",
 "msg": "New Titles switch: one tap makes every title look the same (clean names, date + time, date.time.length.vibe, or suggested). Just for show, the real names stay safe"
@@ -988,15 +998,5 @@
 "sha": "6216f9e",
 "date": "2026-09-26T22:07:19-04:00",
 "msg": "portfolio: delete photo 8d93a621432decf1"
-},
-{
-"sha": "dba5e2e",
-"date": "2026-09-26T22:07:18-04:00",
-"msg": "portfolio: remove photo 8d93a621432decf1 from pics.json"
-},
-{
-"sha": "0aefee5",
-"date": "2026-09-26T22:06:48-04:00",
-"msg": "portfolio: add 1 photo to pics.json"
 }
 ]
