@@ -1,5 +1,15 @@
 [
 {
+"sha": "7037cda",
+"date": "2026-12-09T14:52:26-05:00",
+"msg": "Name tag fixed to plain lowercase luke andrew kelly, and the whole grid now runs edge to edge with no empty margins"
+},
+{
+"sha": "98fa9e7",
+"date": "2026-12-09T14:47:58-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "1717f2c",
 "date": "2026-12-09T14:47:57-05:00",
 "msg": "Phone tidy-up: the artist name shows in full on the archive, and the control grid folds away behind FX so you see way more songs"
@@ -988,15 +998,5 @@
 "sha": "be043a7",
 "date": "2026-09-26T22:09:49-04:00",
 "msg": "portfolio: add photo 8d93a621432decf1"
-},
-{
-"sha": "8ff6309",
-"date": "2026-09-26T22:09:20-04:00",
-"msg": "Portfolio: name is Luke Andrew fvckin' Kelly (header, title, og), best-frames reel banner"
-},
-{
-"sha": "6216f9e",
-"date": "2026-09-26T22:07:19-04:00",
-"msg": "portfolio: delete photo 8d93a621432decf1"
 }
 ]
