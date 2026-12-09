@@ -134,3 +134,5 @@ input[type=range]::-moz-range-thumb{width:8px;height:14px;background:var(--ink);
 [data-o]{white-space:nowrap}
 /* phones: two-line title cell, fewer columns */
 @media (max-width:760px){.r-s{display:block}.c-d,.c-tm,.c-g,.c-b,.c-w,.c-n,.vh-d,.vh-tm,.vh-g,.vh-b,.vh-w,.vh-n{display:none!important}}
+.aa-car::after{content:"▾";margin-left:3px;font-size:9px}
+.aa-deck.open .aa-car::after{content:"▴"}

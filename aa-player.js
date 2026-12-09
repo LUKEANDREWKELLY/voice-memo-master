@@ -4,7 +4,7 @@
    trim silence, loud (+ limiter), even loudness across songs, warmth, sparkle, tape, phone, dice. Settings persist. */
 (function(){
 'use strict';
-const LS = 'aa_fx', AN_LS = 'aa_an', OPEN_LS = 'aa_rack2';
+const LS = 'aa_fx', AN_LS = 'aa_an', OPEN_LS = 'aa_rack3';
 const DEF = {speed:1, hold:true, pitch:0, rev:false, loop:'off', loopN:3, shuffle:false, start:'begin', trim:false,
              loud:0, norm:true, warmth:0, sparkle:0, tape:false, phone:false, dice:false};
 const MODE_KEYS = ['speed','hold','pitch','rev','loop','loopN','shuffle','start','trim'];
@@ -337,7 +337,7 @@ function create(opt){
     <button class="aa-b aa-next" data-a="next" aria-label="Next song">${I.next}</button>
     <button class="aa-np-mid" data-a="where" title="Show this song in the list"><span class="aa-np-t">No signal. Press play.</span><span class="aa-np-s"></span></button>
     <span class="aa-np-x"></span>
-    <button class="aa-b aa-fxt" data-a="rack" aria-expanded="false" aria-controls="aaRack" title="Show every control">FX<i></i></button>
+    <button class="aa-b aa-fxt" data-a="rack" aria-expanded="false" aria-controls="aaRack" title="Show or hide every control">FX<b class="aa-car"></b><i></i></button>
     <div class="aa-seek" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="aa-seg"></i><i class="aa-fill"></i></div>
   </div>
   <div class="aa-strip"><div class="aa-presets" role="group" aria-label="Quick presets"></div><div class="aa-sum" aria-live="polite"></div></div>
@@ -366,7 +366,7 @@ function create(opt){
   PRESETS.forEach(p => { const b = $c('button', 'aa-pre', p.label); b.dataset.p = p.id; b.title = p.hint; pre.appendChild(b); });
   const presetOn = p => MODE_KEYS.every(k => S[k] === (k in p.set ? p.set[k] : DEF[k]));
   function setOpen(o){ q('#aaRack').hidden = !o; q('.aa-fxt').setAttribute('aria-expanded', String(o)); deck.classList.toggle('open', o); lsSet(OPEN_LS, o ? 1 : 0); opt.onResize && opt.onResize(); }
-  setOpen(+lsGet(OPEN_LS, 1) === 1);
+  setOpen(+lsGet(OPEN_LS, matchMedia('(min-width:761px)').matches ? 1 : 0) === 1);
   const fmtDb = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' dB';
   function summary(){
     const a = [];
