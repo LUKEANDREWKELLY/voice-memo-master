@@ -4,7 +4,7 @@
    trim silence, loud (+ limiter), even loudness across songs, warmth, sparkle, tape, phone, dice. Settings persist. */
 (function(){
 'use strict';
-const LS = 'aa_fx', AN_LS = 'aa_an', OPEN_LS = 'aa_rack';
+const LS = 'aa_fx', AN_LS = 'aa_an', OPEN_LS = 'aa_rack2';
 const DEF = {speed:1, hold:true, pitch:0, rev:false, loop:'off', loopN:3, shuffle:false, start:'begin', trim:false,
              loud:0, norm:true, warmth:0, sparkle:0, tape:false, phone:false, dice:false};
 const MODE_KEYS = ['speed','hold','pitch','rev','loop','loopN','shuffle','start','trim'];
@@ -342,22 +342,23 @@ function create(opt){
   </div>
   <div class="aa-strip"><div class="aa-presets" role="group" aria-label="Quick presets"></div><div class="aa-sum" aria-live="polite"></div></div>
   <div class="aa-rack" id="aaRack" hidden>
-    <div class="aa-mod"><span class="aa-h">Speed</span><label class="aa-sl"><input type="range" data-k="speed" min="0.5" max="2" step="0.05" aria-label="Speed"><output data-o="speed"></output></label>
-      <div class="aa-seg2" role="group" aria-label="Speed changes"><button data-set="hold:1" title="Faster or slower, same key">Pitch held</button><button data-set="hold:0" title="Like a tape machine: slower is deeper, faster is higher">Varispeed</button></div></div>
-    <div class="aa-mod"><span class="aa-h">Pitch</span><label class="aa-sl"><input type="range" data-k="pitch" min="-12" max="12" step="1" aria-label="Pitch in half steps"><output data-o="pitch"></output></label>
-      <div class="aa-seg2"><button data-tog="rev" title="Play every song backwards">Reverse</button></div></div>
-    <div class="aa-mod"><span class="aa-h">Loop each song</span><div class="aa-seg2" role="group" aria-label="Loop">
+    <div class="aa-c"><div class="aa-ch">Speed<output data-o="speed"></output></div><div class="aa-cb"><input type="range" data-k="speed" min="0.5" max="2" step="0.05" aria-label="Speed"></div></div>
+    <div class="aa-c"><div class="aa-ch">Speed mode</div><div class="aa-cb seg" role="group" aria-label="Speed changes"><button data-set="hold:1" title="Faster or slower, same key">Held</button><button data-set="hold:0" title="Like a tape machine: slower is deeper, faster is higher">Vari</button></div></div>
+    <div class="aa-c"><div class="aa-ch">Pitch<output data-o="pitch"></output></div><div class="aa-cb"><input type="range" data-k="pitch" min="-12" max="12" step="1" aria-label="Pitch in half steps"></div></div>
+    <div class="aa-c"><div class="aa-ch">Direction</div><div class="aa-cb seg"><button data-tog="rev" title="Play every song backwards">Reverse</button></div></div>
+    <div class="aa-c s2"><div class="aa-ch">Loop each song</div><div class="aa-cb seg" role="group" aria-label="Loop">
       <button data-set="loop:off">Off</button><button data-set="loop:n,loopN:2">2×</button><button data-set="loop:n,loopN:3">3×</button><button data-set="loop:n,loopN:5">5×</button><button data-set="loop:song" title="Repeat the same song until you hit next">∞</button></div></div>
-    <div class="aa-mod"><span class="aa-h">Order</span><div class="aa-seg2" role="group" aria-label="Order"><button data-set="shuffle:0">In order</button><button data-set="shuffle:1">Shuffle</button></div></div>
-    <div class="aa-mod"><span class="aa-h">Start each song at</span><div class="aa-seg2" role="group" aria-label="Start point">
-      <button data-set="start:begin">Start</button><button data-set="start:middle">Middle</button><button data-set="start:random" title="A random spot, different every time">Random</button><button data-set="start:catchy" title="The loudest, busiest stretch of the song">Catchy</button></div>
-      <div class="aa-seg2"><button data-tog="trim" title="Skip the silence and handling noise at the start and end">Trim silence</button></div></div>
-    <div class="aa-mod aa-wide"><span class="aa-h">Sound</span>
-      <label class="aa-sl"><span>Loud</span><input type="range" data-k="loud" min="-24" max="18" step="0.5" aria-label="Loud"><output data-o="loud"></output></label>
-      <label class="aa-sl"><span>Warmth</span><input type="range" data-k="warmth" min="-9" max="9" step="0.5" aria-label="Warmth"><output data-o="warmth"></output></label>
-      <label class="aa-sl"><span>Sparkle</span><input type="range" data-k="sparkle" min="-9" max="9" step="0.5" aria-label="Sparkle"><output data-o="sparkle"></output></label>
-      <div class="aa-seg2"><button data-tog="norm" title="Every song plays equally loud, however it was recorded">Even loudness</button><button data-tog="tape" title="Worn old cassette: boxy, fuzzy, wobbly, hissy">Tape</button><button data-tog="phone" title="Clear and punchy on phone speakers">Phone</button><button data-tog="dice" title="A random sound for every song">Dice</button></div></div>
-    <div class="aa-mod aa-end"><button class="aa-reset" data-a="reset">Reset all</button><span class="aa-keys">Space play/pause · Shift+→ next · Shift+← back</span></div>
+    <div class="aa-c"><div class="aa-ch">Order</div><div class="aa-cb seg" role="group" aria-label="Order"><button data-set="shuffle:0">In order</button><button data-set="shuffle:1">Shuffle</button></div></div>
+    <div class="aa-c s2"><div class="aa-ch">Start each song at</div><div class="aa-cb seg" role="group" aria-label="Start point">
+      <button data-set="start:begin">Start</button><button data-set="start:middle">Middle</button><button data-set="start:random" title="A random spot, different every time">Random</button><button data-set="start:catchy" title="The loudest, busiest stretch of the song">Catchy</button></div></div>
+    <div class="aa-c"><div class="aa-ch">Silence</div><div class="aa-cb seg"><button data-tog="trim" title="Skip the silence and handling noise at the start and end">Trim</button></div></div>
+    <div class="aa-c"><div class="aa-ch">Loud<output data-o="loud"></output></div><div class="aa-cb"><input type="range" data-k="loud" min="-24" max="18" step="0.5" aria-label="Loud"></div></div>
+    <div class="aa-c"><div class="aa-ch">Warmth<output data-o="warmth"></output></div><div class="aa-cb"><input type="range" data-k="warmth" min="-9" max="9" step="0.5" aria-label="Warmth"></div></div>
+    <div class="aa-c"><div class="aa-ch">Sparkle<output data-o="sparkle"></output></div><div class="aa-cb"><input type="range" data-k="sparkle" min="-9" max="9" step="0.5" aria-label="Sparkle"></div></div>
+    <div class="aa-c"><div class="aa-ch">Level</div><div class="aa-cb seg"><button data-tog="norm" title="Every song plays equally loud, however it was recorded">Even</button></div></div>
+    <div class="aa-c"><div class="aa-ch">Color</div><div class="aa-cb seg"><button data-tog="tape" title="Worn old cassette: boxy, fuzzy, wobbly, hissy">Tape</button><button data-tog="phone" title="Clear and punchy on phone speakers">Phone</button></div></div>
+    <div class="aa-c"><div class="aa-ch">Random</div><div class="aa-cb seg"><button data-tog="dice" title="A random sound for every song">Dice</button></div></div>
+    <div class="aa-c"><div class="aa-ch">All controls</div><div class="aa-cb seg"><button class="aa-reset" data-a="reset">Reset</button></div></div>
   </div>`;
   const q = s => deck.querySelector(s), qa = s => deck.querySelectorAll(s);
   if (opt.extras) opt.extras(q('.aa-np-x'));
@@ -365,7 +366,7 @@ function create(opt){
   PRESETS.forEach(p => { const b = $c('button', 'aa-pre', p.label); b.dataset.p = p.id; b.title = p.hint; pre.appendChild(b); });
   const presetOn = p => MODE_KEYS.every(k => S[k] === (k in p.set ? p.set[k] : DEF[k]));
   function setOpen(o){ q('#aaRack').hidden = !o; q('.aa-fxt').setAttribute('aria-expanded', String(o)); deck.classList.toggle('open', o); lsSet(OPEN_LS, o ? 1 : 0); opt.onResize && opt.onResize(); }
-  setOpen(+lsGet(OPEN_LS, matchMedia('(min-width:1000px)').matches ? 1 : 0) === 1);
+  setOpen(+lsGet(OPEN_LS, 1) === 1);
   const fmtDb = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' dB';
   function summary(){
     const a = [];

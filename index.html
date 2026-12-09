@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AUDIO ARCHIVER</title>
 <meta name="description" content="Every voice memo you've ever recorded, in one place. Bulk import thousands of memos and notes, polish them automatically, and play them back your way: shuffle, loop each song 3 times, slow it down, start at the catchy part.">
-<meta name="theme-color" content="#0b0a07">
+<meta name="theme-color" content="#e1ad01">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('aa_theme')||'original'}catch(e){}</script>
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AUDIO ARCHIVER">
@@ -28,112 +29,124 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Archiver">
-<link rel="stylesheet" href="aa.css?v=20261209a">
+<link rel="stylesheet" href="aa.css?v=202612091444">
 <style>
 /* ---------- app shell ---------- */
-.top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--bg)}
-.bar1{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);min-width:0}
-.brand{flex:none;font-weight:800;letter-spacing:.16em;color:var(--mus);text-decoration:none;font-size:14px;white-space:nowrap;text-transform:uppercase}
-.brand b{color:var(--red2);font-weight:800}
-.sys{flex:1 1 0;min-width:0;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.acts{display:flex;gap:6px;flex:none}
-.acts button,.acts label{min-height:32px}
-.imp{display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:var(--mus);color:#000;border:1px solid var(--mus);padding:6px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-.imp:hover{background:var(--mus2)}
-.imp:focus-within{outline:2px solid var(--mus2);outline-offset:1px}
-.prog{display:flex;align-items:center;gap:10px;padding:5px 10px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:11px;color:var(--mus);min-width:0}
+.top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
+.bar1{display:flex;align-items:stretch;min-width:0;background:var(--page);border-bottom:1px solid var(--grid)}
+.brand{flex:none;display:flex;align-items:center;padding:0 8px;font-weight:900;letter-spacing:.12em;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap;text-transform:uppercase;border-right:1px solid var(--grid)}
+.brand b{color:var(--acc)}
+.sys{flex:1 1 0;min-width:0;display:flex;align-items:center;padding:0 8px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.acts{display:flex;flex:none}
+.acts>button,.acts>label{min-height:30px;border:none;border-left:1px solid var(--grid)}
+.imp{display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;background:var(--acc);color:var(--accink);padding:3px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:800;border:1px solid var(--grid)}
+.imp:hover{background:var(--acch)}
+.imp.alt{background:var(--cell);color:var(--ink)}
+.imp.alt:hover{background:var(--hi)}
+.imp:focus-within{outline:2px solid var(--ink);outline-offset:-2px}
+.thm{font-size:10px}
+.prog{display:flex;align-items:center;gap:8px;padding:2px 8px;background:var(--cell);border-bottom:1px solid var(--grid);font-size:10px;min-width:0;font-family:var(--mono)}
 .prog[hidden]{display:none}
-.prog .meter{flex:0 0 120px;height:6px;background:var(--line);position:relative}
-.prog .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--mus);width:0}
+.prog .meter{flex:0 0 120px;height:8px;border:1px solid var(--grid);background:var(--page);position:relative;margin:0}
+.prog .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);width:0}
 .prog span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main{max-width:1280px;margin:0 auto;padding:0 0 calc(80px + var(--safeB))}
-.status{min-height:0;padding:0 10px;font-size:11.5px;color:var(--mut)}
-.status:not(:empty){padding:6px 10px}
-.status:not(:empty)::before{content:"$ ";color:var(--red2)}
-.banner{margin:6px 8px;padding:8px 10px;border:1px solid var(--musd);background:#1a1607;color:var(--kh);font-size:12px;display:flex;gap:10px;align-items:flex-start}
+main{max-width:1440px;margin:0 auto;padding:0 0 calc(60px + var(--safeB))}
+.status{padding:0 8px;font-size:10px;color:var(--muted);font-family:var(--mono)}
+.status:not(:empty){padding:2px 8px;border-bottom:1px solid var(--grid);background:var(--cell)}
+.banner{padding:4px 8px;border-bottom:1px solid var(--grid);background:var(--hi);color:var(--ink);font-size:11px;display:flex;gap:8px;align-items:center}
 .banner[hidden]{display:none}
 .banner span{flex:1}
-.banner button{min-height:26px;padding:2px 8px}
-.lib{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 8px 6px}
-.lib input[type=search]{flex:1 1 200px;min-width:0}
-.lib select{flex:0 0 auto}
-.count{font-size:11px;color:var(--mut);white-space:nowrap}
-.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin;align-items:center}
-.tabs button{flex:none;min-height:30px;padding:4px 9px;text-transform:none;letter-spacing:0;font-size:12px}
-.tabs button small{margin-left:5px;color:var(--mut)}
-.tabs button[aria-selected="true"]{background:var(--mus);color:#000;border-color:var(--mus)}
-.tabs button[aria-selected="true"] small{color:#3b2e00}
-.tabs .tsep{flex:none;width:1px;height:20px;background:var(--line);margin:0 4px}
-.tabs .tool{color:var(--mut);border-style:dashed}
-.subbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 8px 6px}
+.banner button{min-height:20px;padding:0 6px}
+.lib{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;border-bottom:1px solid var(--grid);background:var(--cell)}
+.lib input[type=search],.lib select{border:none;border-right:1px solid var(--grid);min-height:28px}
+.count{display:flex;align-items:center;padding:0 8px;font-size:10px;color:var(--muted);white-space:nowrap;font-family:var(--mono)}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:thin;align-items:stretch;background:var(--cell);border-bottom:1px solid var(--grid)}
+.tabs button{flex:none;min-height:24px;padding:2px 8px;text-transform:none;letter-spacing:0;font-size:10.5px;font-weight:600;border:none;border-right:1px solid var(--grid);background:transparent}
+.tabs button small{margin-left:4px;color:var(--muted);font-family:var(--mono);font-size:9.5px}
+.tabs button[aria-selected="true"]{background:var(--acc);color:var(--accink)}
+.tabs button[aria-selected="true"] small{color:var(--accink);opacity:.8}
+.tabs .tsep{flex:none;width:6px;background:var(--page);border-right:1px solid var(--grid)}
+.tabs .tool{color:var(--muted)}
+.subbar{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--cell);border-bottom:1px solid var(--grid)}
 .subbar:empty{display:none}
-.subbar .lbl{font-size:12px;color:var(--mus);margin-right:4px}
-.subbar .hint{font-size:11px;color:var(--mut)}
-.listwrap{border-top:1px solid var(--line)}
-.empty{padding:28px 14px 40px;max-width:640px;margin:0 auto}
+.subbar>*{border:none;border-right:1px solid var(--grid)}
+.subbar .lbl{display:flex;align-items:center;font-size:10.5px;font-weight:800;padding:0 8px}
+.subbar .hint{display:flex;align-items:center;font-size:10px;color:var(--muted);padding:0 8px}
+.listwrap{background:var(--cell)}
+.empty{padding:20px 14px 30px;max-width:640px;margin:0 auto}
 .empty[hidden]{display:none}
-.empty pre{margin:0 0 14px;color:var(--mus);font:inherit;white-space:pre-wrap}
-.empty .big{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.empty .big>*{min-height:44px;font-size:13px}
-.empty p{color:var(--mut);font-size:12px;margin:8px 0}
-.empty a.go{display:inline-block;margin-top:6px;color:var(--mus)}
-.dropping::after{content:"DROP TO IMPORT";position:fixed;inset:10px;z-index:90;display:grid;place-items:center;border:2px dashed var(--mus);background:rgba(11,10,7,.85);color:var(--mus);font-size:22px;letter-spacing:.2em;pointer-events:none}
+.empty pre{margin:0 0 12px;font:700 12px/1.5 var(--mono);white-space:pre-wrap}
+.empty .big{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.empty .big>*{min-height:36px;font-size:11px}
+.empty p{color:var(--muted);font-size:11.5px;margin:6px 0;line-height:1.45}
+.empty a.go{display:inline-block;margin-top:6px;font-weight:700}
+.dropping::after{content:"DROP TO IMPORT";position:fixed;inset:10px;z-index:90;display:grid;place-items:center;border:2px dashed var(--ink);background:color-mix(in srgb,var(--page) 85%,transparent);color:var(--ink);font-size:20px;font-weight:900;letter-spacing:.2em;pointer-events:none}
 /* sheets */
-.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:calc(var(--safeT) + 18px) 10px calc(var(--safeB) + 24px)}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:calc(var(--safeT) + 14px) 8px calc(var(--safeB) + 20px)}
 .sheet[hidden]{display:none}
-.sheet-box{width:100%;max-width:640px;background:var(--bg2);border:1px solid var(--line2)}
-.sheet-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:1}
-.sheet-head h2{margin:0;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--mus);flex:1}
-.sheet-head input{flex:1;min-width:0}
-.sheet-sec{padding:10px 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+.sheet-box{width:100%;max-width:640px;background:var(--cell);border:1px solid var(--grid);box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+.sheet-head{display:flex;align-items:stretch;border-bottom:1px solid var(--grid);position:sticky;top:0;background:var(--acc);color:var(--accink);z-index:1}
+.sheet-head h2{margin:0;padding:6px 8px;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;flex:1}
+.sheet-head input{flex:1;min-width:0;border:none}
+.sheet-head button{border:none;border-left:1px solid var(--grid);background:var(--acc);color:var(--accink)}
+.sheet-sec{padding:6px 8px 8px;border-bottom:1px solid var(--grid);font-size:11.5px}
 .sheet-sec:last-child{border-bottom:none}
-.sheet-sec h3{margin:0 0 8px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:400}
-.sheet-sec h3::before{content:"// ";color:var(--red2)}
-.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sheet-sec h3{margin:-6px -8px 6px;padding:1px 8px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;background:var(--head);border-bottom:1px solid var(--grid)}
+.btnrow{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.btnrow>*{margin:0 -1px -1px 0}
 .btnrow:first-child{margin-top:0}
-.fine{font-size:11px;color:var(--mut);margin:6px 0 0}
-.big1{width:100%;min-height:44px;margin-top:8px;font-size:13px}
-#ssWave{display:block;width:100%;height:64px;cursor:pointer;background:var(--bg);border:1px solid var(--line)}
-.knobs{display:grid;gap:4px}
-.knobs .aa-sl>span{width:64px}
-#ssLyr,#noteText{width:100%;min-height:140px;resize:vertical;line-height:1.45}
-.pubmsg{margin-top:8px;font-size:12px;color:var(--mus);min-height:1em}
-.pubmsg.err{color:#ff7a7a}
-.publive{margin-top:6px;font-size:11.5px;color:var(--mut)}
-.publive.ok{color:var(--mus)}
+.fine{font-size:10.5px;color:var(--muted);margin:5px 0 0;line-height:1.4}
+.big1{width:100%;min-height:34px;margin-top:6px;font-size:11px}
+#ssWave{display:block;width:100%;height:56px;cursor:pointer;background:var(--page);border:1px solid var(--grid)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));border-top:1px solid var(--grid);border-left:1px solid var(--grid)}
+.knobs>*{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid)}
+.knobs .aa-sl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px;padding:2px 5px}
+.knobs .aa-sl>span{font-size:9px;font-weight:800;text-transform:uppercase}
+.knobs .aa-sl output{font-family:var(--mono);font-size:10px}
+.knobs button{border:none}
+#ssLyr,#noteText{width:100%;min-height:130px;resize:vertical;line-height:1.45}
+.pubmsg{margin-top:6px;font-size:11px;font-weight:700;color:var(--sig);min-height:1em}
+.pubmsg.err{color:var(--acc)}
+.publive{margin-top:4px;font-size:10.5px;color:var(--muted)}
+.publive.ok{color:var(--ink);font-weight:700}
 .publive[hidden]{display:none}
-.qpick{display:grid;gap:4px}
-.qpick label{display:grid;grid-template-columns:auto 90px 1fr;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);cursor:pointer}
-.qpick label:has(input:checked){border-color:var(--mus);background:#1d1907}
-.qpick span{color:var(--mut);font-size:11.5px}
-.qpick input{accent-color:var(--mus)}
-.shelf{margin:4px 0}
-.shelf-top{display:flex;justify-content:space-between;font-size:11.5px}
-.meter{height:6px;background:var(--line);position:relative;margin-top:3px}
-.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--mus)}
-.shelf.warn .meter i{background:var(--red2)}
-.shelf-total{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
-.keyrow{display:flex;gap:6px}
+.qpick{display:grid;border-top:1px solid var(--grid);border-left:1px solid var(--grid)}
+.qpick label{display:grid;grid-template-columns:auto 80px 1fr;gap:6px;align-items:center;padding:3px 6px;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);cursor:pointer}
+.qpick label:has(input:checked){background:var(--on);color:var(--onink)}
+.qpick label:has(input:checked) span{color:inherit}
+.qpick span{color:var(--muted);font-size:10.5px;font-family:var(--mono)}
+.qpick input{accent-color:var(--acc);margin:0}
+.shelf{margin:3px 0}
+.shelf-top{display:flex;justify-content:space-between;font-size:10.5px}
+.meter{height:8px;border:1px solid var(--grid);background:var(--page);position:relative;margin-top:2px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.shelf.warn .meter i{background:var(--acc)}
+.shelf-total{margin-top:5px;padding-top:5px;border-top:1px dashed var(--grid)}
+.keyrow{display:flex}
 .keyrow input{flex:1;min-width:0}
-.keystate.ok{color:var(--mus)} .keystate.bad{color:#ff7a7a}
-#keySteps{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--kh)}
-#keySteps li{margin:3px 0}
-.linkish{border:none;padding:0;min-height:0;color:var(--mus);text-decoration:underline;text-transform:none;letter-spacing:0}
-.log{margin:0;padding:0;list-style:none;max-height:300px;overflow:auto;font-size:11.5px}
-.log li{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:3px 0;border-bottom:1px solid var(--bg3)}
-.log time{color:var(--mut)}
-.notes{padding:4px 8px 10px;display:grid;gap:6px}
-.note{border:1px solid var(--line);background:var(--bg2);padding:8px 10px;cursor:pointer;text-align:left;text-transform:none;letter-spacing:0;font-size:12.5px;display:block;width:100%}
-.note b{display:block;color:var(--mus);margin-bottom:3px;font-weight:700}
-.note span{display:block;color:var(--mut);white-space:pre-wrap;max-height:3.9em;overflow:hidden}
-.undo-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safeB));z-index:70;display:flex;gap:6px;align-items:center;background:#000;border:1px solid var(--mus);padding:6px 6px 6px 12px;max-width:calc(100vw - 20px);font-size:12px}
+.keystate.ok{color:var(--ink);font-weight:800} .keystate.bad{color:var(--acc);font-weight:800}
+#keySteps{margin:5px 0 0;padding-left:18px;font-size:11px}
+#keySteps li{margin:2px 0}
+.linkish{border:none;padding:0;min-height:0;background:none;color:var(--sig);text-decoration:underline;text-transform:none;letter-spacing:0;font-weight:600;font-size:11px}
+.log{margin:0;padding:0;list-style:none;max-height:300px;overflow:auto;font-size:10.5px}
+.log li{display:grid;grid-template-columns:86px 1fr;gap:6px;padding:2px 0;border-bottom:1px solid var(--cell2)}
+.log time{color:var(--muted);font-family:var(--mono)}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));border-left:1px solid var(--grid)}
+.note{border:none;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);background:var(--cell);padding:5px 7px;cursor:pointer;text-align:left;text-transform:none;letter-spacing:0;font-size:11px;font-weight:400;display:block;width:100%}
+.note b{display:block;margin-bottom:2px;font-weight:800}
+.note span{display:block;color:var(--muted);white-space:pre-wrap;max-height:3.8em;overflow:hidden}
+.undo-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));z-index:70;display:flex;gap:6px;align-items:center;background:var(--bar);color:var(--barink);border:1px solid var(--grid);padding:4px 4px 4px 10px;max-width:calc(100vw - 20px);font-size:11px}
 .undo-toast[hidden]{display:none}
-.undo-toast button{min-height:28px;padding:3px 8px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safeB));z-index:69;background:#000;border:1px solid var(--line2);color:var(--mus);padding:7px 12px;font-size:12px;max-width:calc(100vw - 20px)}
+.undo-toast button{min-height:24px;padding:2px 8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));z-index:69;background:var(--bar);color:var(--barink);border:1px solid var(--grid);padding:5px 10px;font-size:11px;max-width:calc(100vw - 20px)}
 .toast[hidden]{display:none}
-@media (max-width:560px){.bar1 .sys{display:none}.acts .lbl-long{display:none}.brand{font-size:13px;letter-spacing:.12em}}
-@media (max-width:560px){.bar1{gap:6px}.acts{gap:4px;margin-left:auto;min-width:0}.acts button,.acts label{padding:5px 8px;letter-spacing:.04em;font-size:11.5px}.brand{letter-spacing:.06em}}
-@media (max-width:420px){#folderBtn{display:none!important}.brand{font-size:12.5px;letter-spacing:.03em}}
+.vhead{--x:0}
+@media (max-width:560px){.bar1 .sys{display:none}.brand{font-size:12px;letter-spacing:.06em;flex:1 1 auto}.acts>button,.acts>label{padding:3px 7px}}
+@media (max-width:420px){#folderBtn{display:none!important}.brand{font-size:11.5px;letter-spacing:.02em}}
+:root{--rc:26px 28px minmax(140px,1fr) 78px 40px 44px 150px 74px 110px 30px 26px 26px}
+body.editing{--rc:26px 28px minmax(140px,1fr) 78px 40px 44px 150px 74px 110px 30px 26px 26px}
+@media (max-width:1000px) and (min-width:761px){:root,body.editing{--rc:26px 28px minmax(140px,1fr) 78px 40px 44px 150px 30px 26px 26px}.c-w,.vh-w,.c-b,.vh-b{display:none!important}}
+@media (max-width:760px){:root,body.editing{--rc:32px minmax(0,1fr) 42px 30px 28px 28px}}
 </style>
 </head>
 <body>
@@ -143,7 +156,8 @@ main{max-width:1280px;margin:0 auto;padding:0 0 calc(80px + var(--safeB))}
     <span class="sys" id="sys">booting<span class="cur"></span></span>
     <div class="acts">
       <label class="imp" title="Import voice memos, songs and notes (pick as many as you want)">+ Import<input type="file" id="file" class="sr" multiple accept="audio/*,video/mp4,video/quicktime,.m4a,.qta,.wav,.mp3,.aif,.aiff,.caf,.aac,.ogg,.opus,.flac,.webm,.txt,.md,.lrc,text/plain"></label>
-      <label class="imp" id="folderBtn" hidden title="Import a whole folder (subfolders too)" style="background:transparent;color:var(--mus)">Folder<input type="file" id="folder" class="sr" webkitdirectory multiple></label>
+      <label class="imp alt" id="folderBtn" hidden title="Import a whole folder (subfolders too)">Folder<input type="file" id="folder" class="sr" webkitdirectory multiple></label>
+      <button id="themeBtn" class="thm" title="Color theme: Original, Paper, Terminal" aria-label="Color theme">◐</button>
       <button id="pubOpen" title="Put songs on your public archive page">Publish</button>
       <button id="menuOpen" aria-label="Menu" title="Select, download, help, build log">≡</button>
     </div>
@@ -163,13 +177,13 @@ main{max-width:1280px;margin:0 auto;padding:0 0 calc(80px + var(--safeB))}
   </div>
   <div class="tabs" id="tabs" role="tablist" aria-label="Views"></div>
   <div class="subbar" id="subbar"></div>
-  <div class="listwrap"><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
+  <div class="listwrap"><div class="vhead" id="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Bucket</span><span class="vh-w">Wave</span><span class="vh-pub">Pub</span><span>♥</span><span></span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
   <div class="notes" id="notes" hidden></div>
   <div class="empty" id="empty" hidden>
     <pre>> NO SIGNAL.
 > drop every voice memo you've ever recorded in here.
 > thousands at once is fine.</pre>
-    <div class="big"><label class="imp" for="file">+ Import memos</label><label class="imp" for="folder" id="folderBtn2" hidden style="background:transparent;color:var(--mus)">Import a folder</label></div>
+    <div class="big"><label class="imp" for="file">+ Import memos</label><label class="imp alt" for="folder" id="folderBtn2" hidden>Import a folder</label></div>
     <p>Works with m4a, wav, mp3, aif, caf and more, plus .txt lyric files (a note named like a memo gets attached to it). Each memo is trimmed, de-hissed and leveled automatically. Everything stays on this device.</p>
     <p>iPhone: in Voice Memos tap <b>Edit</b>, select the memos, <b>Share → Save to Files</b>, then Import them here. Mac: drag the Voice Memos recordings folder onto this page.</p>
     <a class="go" href="gallery/">▶ Listen to the public archive →</a>
@@ -289,7 +303,7 @@ main{max-width:1280px;margin:0 auto;padding:0 0 calc(80px + var(--safeB))}
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="aa-player.js?v=20261209a" defer></script>
-<script src="app.js?v=20261209a" defer></script>
+<script src="aa-player.js?v=202612091444" defer></script>
+<script src="app.js?v=202612091444" defer></script>
 </body>
 </html>

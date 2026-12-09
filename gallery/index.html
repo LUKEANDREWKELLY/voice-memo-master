@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Public archive · AUDIO ARCHIVER</title>
 <meta name="description" content="Songs straight from the voice memos, polished in AUDIO ARCHIVER. Press play: shuffle, loop each song, slow it down, start at the catchy part.">
-<meta name="theme-color" content="#0b0a07">
+<meta name="theme-color" content="#e1ad01">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('aa_theme')||'original'}catch(e){}</script>
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AUDIO ARCHIVER">
@@ -17,45 +18,49 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=20261209a">
+<link rel="stylesheet" href="../aa.css?v=202612091444">
 <style>
-.top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--bg)}
-.bar1{display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--line);min-width:0}
-.brand{flex:none;font-weight:800;letter-spacing:.16em;color:var(--mus);text-decoration:none;font-size:14px;white-space:nowrap;text-transform:uppercase}
-.brand b{color:var(--red2)}
-.who{flex:1 1 0;min-width:0;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who b{color:var(--kh);font-weight:700}
-main{max-width:1280px;margin:0 auto;padding-bottom:calc(60px + var(--safeB))}
-.lib{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px}
-.lib input{flex:1 1 200px;min-width:0}
-.count{font-size:11px;color:var(--mut)}
-.listwrap{border-top:1px solid var(--line)}
-.msg{padding:24px 12px;color:var(--mut)}
+.top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
+.bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
+.brand{flex:none;display:flex;align-items:center;padding:0 8px;font-weight:900;letter-spacing:.12em;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap;text-transform:uppercase;border-right:1px solid var(--grid)}
+.brand b{color:var(--acc)}
+.who{flex:1 1 0;min-width:0;display:flex;align-items:center;padding:0 8px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who b{font-weight:800;margin-right:4px}
+.bar1 button{border:none;border-left:1px solid var(--grid);min-height:30px}
+main{max-width:1440px;margin:0 auto;padding-bottom:calc(40px + var(--safeB))}
+.lib{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;border-bottom:1px solid var(--grid);background:var(--cell)}
+.lib input,.lib select{border:none;border-right:1px solid var(--grid);min-height:28px}
+.count{display:flex;align-items:center;padding:0 8px;font-size:10px;color:var(--muted);white-space:nowrap;font-family:var(--mono)}
+.listwrap{background:var(--cell)}
+.msg{padding:16px 10px;color:var(--muted);font-family:var(--mono)}
 .msg[hidden]{display:none}
-.r-x a{display:grid;place-items:center;min-width:40px;color:var(--kh);text-decoration:none;font-size:12px;height:100%}
-.r-x a:hover{color:var(--mus)}
-footer{padding:16px 10px;font-size:11px;color:#6f6852;border-top:1px solid var(--line)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safeB));z-index:69;background:#000;border:1px solid var(--line2);color:var(--mus);padding:7px 12px;font-size:12px;max-width:calc(100vw - 20px)}
+.c-x a{display:grid;place-items:center;width:100%;height:100%;color:var(--ink);text-decoration:none;font-size:11px}
+.c-x a:hover{background:rgba(0,0,0,.08)}
+footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid var(--grid)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));z-index:69;background:var(--bar);color:var(--barink);border:1px solid var(--grid);padding:5px 10px;font-size:11px;max-width:calc(100vw - 20px)}
 .toast[hidden]{display:none}
-@media (max-width:560px){.brand{font-size:13px;letter-spacing:.12em}}
+:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 90px 110px 28px 28px}
+@media (max-width:1000px) and (min-width:761px){:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 28px 28px}.c-w,.vh-w,.c-b,.vh-b{display:none!important}}
+@media (max-width:760px){:root{--rc:32px minmax(0,1fr) 42px 28px 28px}}
+@media (max-width:560px){.brand{font-size:12px;letter-spacing:.06em}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="bar1"><a class="brand" href="../">Audio<b>_</b>Archiver</a><span class="who" id="who">public archive</span></div>
+  <div class="bar1"><a class="brand" href="../">Audio<b>_</b>Archiver</a><span class="who" id="who">public archive</span><button id="themeBtn" title="Color theme" aria-label="Color theme">◐</button></div>
   <div id="deck"></div>
 </header>
 <main>
   <div class="lib"><input type="search" id="q" placeholder="search songs" aria-label="Search songs">
     <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="az">A–Z</option><option value="added">Just added</option><option value="long">Longest</option><option value="short">Shortest</option></select>
     <span class="count" id="count"></span></div>
-  <div class="listwrap"><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
-  <div class="msg" id="msg">> loading the archive<span class="cur"></span></div>
+  <div class="listwrap"><div class="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Shelf</span><span class="vh-w">Wave</span><span>↗</span><span>⤓</span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
+  <div class="msg" id="msg">loading the archive<span class="cur"></span></div>
   <footer>Public archive, published from <a href="../">AUDIO ARCHIVER</a>. The deck up top changes how every song plays, just on your device. <span id="build"></span></footer>
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=20261209a"></script>
+<script src="../aa-player.js?v=202612091444"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -89,8 +94,9 @@ const P = AA.create({
 });
 ready = true;
 function drawX(){ const c = P.current, a = document.querySelector('.g-dl'); if (!a) return; if (c){ a.href = srcOf(c); a.download = dlName(c); a.removeAttribute('aria-disabled'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); } document.querySelector('.g-sh').disabled = !c; }
+const pad2 = n => String(n).padStart(2, '0'), isoDay = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }, hhmm = t => { if (!t) return ''; const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
-const rowHeight = () => matchMedia('(min-width:761px)').matches ? 46 : 56;
+const rowHeight = () => matchMedia('(min-width:761px)').matches ? 24 : 40;
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
   shown = songs.filter(s => !q || (s._s || (s._s = (s.title + ' ' + (s.bucket || '') + ' ' + day(s)).toLowerCase())).includes(q)).sort(SORTS[sortMode] || SORTS.new);
@@ -102,19 +108,27 @@ function drawRows(force){
   const r = listEl.getBoundingClientRect(), top = -r.top, n = shown.length;
   const s = Math.max(0, Math.floor(top / rowH) - 10), e = Math.min(n, Math.ceil((top + innerHeight) / rowH) + 10);
   if (!force && s === vS && e === vE) return; vS = s; vE = e;
-  const pk = P.currentKey, paused = P.paused, wide = rowH === 46; let h = '';
-  for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk;
-    h += `<div class="row${on ? ' on' : ''}${x._new ? ' flash' : ''}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
-      + `<button class="r-p" data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button>`
-      + `<div class="r-m" data-a="play"><span class="r-t">${escH(x.title)}</span><span class="r-s">${[x._new ? '<b>new</b>' : '', escH(day(x)), x.duration ? fmt(x.duration) : '', escH(x.bucket || '')].filter(Boolean).join(' · ')}</span></div>`
-      + `<div class="r-x">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}<button data-a="share" aria-label="Share ${escH(x.title)}" title="Share">↗</button><a href="${escH(srcOf(x))}" download="${escH(dlName(x))}" aria-label="Download ${escH(x.title)}" title="Download">⤓</a></div></div>`; }
+  const pk = P.currentKey, paused = P.paused, wide = rowH === 24; let h = '';
+  for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
+    h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
+      + `<span class="c-n">${i + 1}</span><span class="c-p"><button data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button></span>`
+      + `<div class="c-t" data-a="play"><span class="r-t">${escH(x.title)}</span><span class="r-s">${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.bucket || '')].filter(Boolean).join(' · ')}</span></div>`
+      + `<span class="c-d">${isoDay(t)}</span><span class="c-tm">${hhmm(t)}</span><span class="c-l">${x.duration ? fmt(x.duration) : ''}</span>`
+      + `<span class="c-g">${x._new ? '<span class="tg k">new</span>' : ''}${x.bucket ? `<span class="tg">${escH(x.bucket)}</span>` : ''}</span><span class="c-b">${x.shelf ? 'shelf ' + x.shelf : 'shelf 1'}</span>`
+      + `<span class="c-w">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}</span>`
+      + `<span class="c-x"><button data-a="share" aria-label="Share ${escH(x.title)}" title="Share">↗</button></span><span class="c-x"><a href="${escH(srcOf(x))}" download="${escH(dlName(x))}" aria-label="Download ${escH(x.title)}" title="Download">⤓</a></span></div>`; }
   listEl.innerHTML = h;
   if (wide) for (const c of listEl.querySelectorAll('canvas')){ const x = byId.get(c.closest('.row').dataset.id); if (x) wave(c, x); }
 }
+const WC = {}; function readTheme(){ const cs = getComputedStyle(document.documentElement); WC.on = cs.getPropertyValue('--wave').trim(); WC.off = cs.getPropertyValue('--waveoff').trim(); WC.play = cs.getPropertyValue('--waveplay').trim(); } readTheme();
+const THEMES = [['original','Original','#e1ad01'],['paper','Paper','#ebe4d1'],['terminal','Terminal','#0b0a07']];
+function applyTheme(id, say){ const t = THEMES.find(x => x[0] === id) || THEMES[0]; document.documentElement.dataset.theme = t[0]; try { localStorage.setItem('aa_theme', t[0]); } catch(e){} document.querySelector('meta[name="theme-color"]').content = t[2]; const b = $('#themeBtn'); b.textContent = '◐ ' + t[1]; readTheme(); if (ready) drawRows(true); if (say) toast('Theme: ' + t[1]); }
+$('#themeBtn').addEventListener('click', () => { const i = THEMES.findIndex(x => x[0] === (document.documentElement.dataset.theme || 'original')); applyTheme(THEMES[(i + 1) % 3][0], true); });
+applyTheme(document.documentElement.dataset.theme || 'original');
 function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext('2d'); c.scale(dpr, dpr); const pk = s.peaks || [], n = pk.length; if (!n) return; const bw = W / n;
   const at = P.currentKey === s.id && player.duration ? (P.isRev() ? 1 - P.frac() : P.frac()) : -1;
-  for (let i = 0; i < n; i++){ const h = Math.max(1, (pk[i] / 99) * (H - 2)); c.fillStyle = at >= 0 && (i + .5) / n <= at ? '#f4d04a' : at >= 0 ? '#8a6c08' : '#c79a06'; c.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h); } }
+  for (let i = 0; i < n; i++){ const h = Math.max(1, (pk[i] / 99) * (H - 2)); c.fillStyle = at >= 0 && (i + .5) / n <= at ? WC.play : at >= 0 ? WC.off : WC.on; c.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h); } }
 (function loop(){ if (P.currentKey && !player.paused){ const c = listEl.querySelector('.row.on canvas'), x = byId.get(P.currentKey); if (c && x) wave(c, x); } requestAnimationFrame(loop); })();
 let sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { if (rowHeight() !== rowH) render(); else drawRows(true); });
@@ -150,7 +164,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 20261209a.';
+$('#build').textContent = 'Build 202612091444.';
 })();
 </script>
 </body>

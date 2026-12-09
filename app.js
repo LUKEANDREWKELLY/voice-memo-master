@@ -703,7 +703,7 @@ function drawNPx(){ const c = P.current, f = document.querySelector('.aa-fav'), 
 let memoById = new Map(), shown = [], rowH = 56, vS = -1, vE = -1, renderT = 0;
 const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
 const listEl = $('#list');
-const rowHeight = () => matchMedia('(min-width:761px)').matches ? 46 : 56;
+const ROW_WIDE = 24, rowHeight = () => matchMedia('(min-width:761px)').matches ? ROW_WIDE : 40;
 function scheduleRender(){ if (renderT) return; renderT = setTimeout(() => { renderT = 0; render(); }, 250); }
 function render(){
   if (renderT){ clearTimeout(renderT); renderT = 0; }
@@ -735,18 +735,31 @@ function subOf(m){
   return p.join(' · ');
 }
 const fmtDay = ms => ms ? new Date(ms).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '';
+const pad2 = n => String(n).padStart(2, '0');
+const isoDay = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const hhmm = ms => { if (!ms) return ''; const d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+function stateCell(m){
+  if (m.state === 'error') return `<span class="err">${escH(m.error || 'unreadable')}</span>`;
+  if (m.state !== 'done'){ const qi = queue.findIndex(([x]) => x === m); return `<span class="tg k">${m === polishingNow ? escH(m.step || 'polishing') + '…' : qi >= 0 ? 'line #' + (qi + 1) : 'in line'}</span>`; }
+  return '';
+}
+function tagCells(m){ const t = []; if ((m.lyrics || '').trim()) t.push('<span class="tg">✎ notes</span>'); if (m.votes) t.push(`<span class="tg">▲${m.votes}</span>`); if (whichOf(m) === 'orig' && m.state === 'done') t.push('<span class="tg">raw</span>'); return t.join(''); }
 function drawRows(force){
   const r = listEl.getBoundingClientRect(), top = -r.top, vh = innerHeight, n = shown.length;
   const s = Math.max(0, Math.floor(top / rowH) - 10), e = Math.min(n, Math.ceil((top + vh) / rowH) + 10);
   if (!force && s === vS && e === vE) return; vS = s; vE = e;
-  const pk = P.currentKey, paused = P.paused, wide = rowH === 46; let h = '';
-  for (let i = s; i < e; i++){ const m = shown[i], on = m.id === pk, ok = m.state !== 'error', pub = pubMap[m.id];
-    h += `<div class="row${on ? ' on' : ''}${editMode && picked.has(m.id) ? ' picked' : ''}" role="listitem" data-id="${escH(m.id)}" style="top:${i * rowH}px;height:${rowH}px">`
-      + (editMode ? `<label class="r-sel"><input type="checkbox" data-a="pick" ${picked.has(m.id) ? 'checked' : ''} aria-label="Select ${escH(m.name)}"></label>`
-                  : `<button class="r-p" data-a="play" ${ok ? '' : 'disabled'} aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(m.name)}">${on && !paused ? PAUSE : PLAY}</button>`)
-      + `<div class="r-m" data-a="open" title="Open: sound, notes, download, publish"><span class="r-t">${escH(m.name)}</span><span class="r-s">${subOf(m)}</span></div>`
-      + `<div class="r-x">${wide && m.wave ? '<canvas class="r-w"></canvas>' : ''}${pub ? '<span class="r-tag pub" title="On the public archive">PUB</span>' : pubBusy.has(m.id) ? '<span class="r-tag">…</span>' : ''}`
-      + `<button class="r-fav" data-a="fav" aria-pressed="${!!m.fav}" aria-label="Favorite ${escH(m.name)}">♥</button><button data-a="open" aria-label="More for ${escH(m.name)}">⋯</button></div></div>`; }
+  const pk = P.currentKey, paused = P.paused, wide = rowH === ROW_WIDE; let h = '';
+  for (let i = s; i < e; i++){ const m = shown[i], on = m.id === pk, ok = m.state !== 'error', pub = pubMap[m.id], rd = recDate(m), len = lenOf(m), bi = bk.map[m.id];
+    h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${editMode && picked.has(m.id) ? ' picked' : ''}" role="listitem" data-id="${escH(m.id)}" style="top:${i * rowH}px;height:${rowH}px">`
+      + `<span class="c-n">${i + 1}</span>`
+      + (editMode ? `<label class="c-sel"><input type="checkbox" data-a="pick" ${picked.has(m.id) ? 'checked' : ''} aria-label="Select ${escH(m.name)}"></label>`
+                  : `<span class="c-p"><button data-a="play" ${ok ? '' : 'disabled'} aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(m.name)}">${on && !paused ? PAUSE : PLAY}</button></span>`)
+      + `<div class="c-t" data-a="open" title="Open: sound, notes, download, publish"><span class="r-t">${escH(m.name)}</span><span class="r-s">${[stateCell(m), isoDay(rd) + ' ' + hhmm(rd), bi !== undefined ? 'B' + (bi + 1) : ''].filter(Boolean).join(' · ')}</span></div>`
+      + `<span class="c-d">${isoDay(rd)}</span><span class="c-tm">${hhmm(rd)}</span><span class="c-l">${len ? fmt(len) : ''}</span>`
+      + `<span class="c-g">${stateCell(m)}${tagCells(m)}</span><span class="c-b">${bi !== undefined ? 'B' + (bi + 1) + ' ' + escH(bk.names[bi] || '') : ''}</span>`
+      + `<span class="c-w">${wide && m.wave ? '<canvas class="r-w"></canvas>' : ''}</span>`
+      + `<span class="c-pub" title="${pub ? 'On the public archive' : ''}">${pub ? 'PUB' : pubBusy.has(m.id) ? '…' : ''}</span>`
+      + `<span class="c-x"><button class="r-fav" data-a="fav" aria-pressed="${!!m.fav}" aria-label="Favorite ${escH(m.name)}">♥</button></span><span class="c-x"><button data-a="open" aria-label="More for ${escH(m.name)}">⋯</button></span></div>`; }
   listEl.innerHTML = h;
   if (wide) for (const c of listEl.querySelectorAll('canvas.r-w')){ const m = memoById.get(c.closest('.row').dataset.id); if (m) drawWave(c, m); }
 }
@@ -767,7 +780,9 @@ function revealRow(m){
   window.scrollTo({top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   setTimeout(() => { drawRows(true); const r = listEl.querySelector(`.row[data-id="${CSS.escape(m.id)}"]`); if (r){ r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); } }, 450);
 }
-const cssC = {kept:'#e1ad01', rest:'#4a4122', head:'#d0161c'};
+const cssC = {kept:'#111', rest:'#999', head:'#8a0303'};
+function readTheme(){ const cs = getComputedStyle(document.documentElement); cssC.kept = cs.getPropertyValue('--wave').trim() || '#111'; cssC.rest = cs.getPropertyValue('--waveoff').trim() || '#999'; cssC.head = cs.getPropertyValue('--waveplay').trim() || '#8a0303'; }
+readTheme();
 function drawWave(cv, m, big){
   const dpr = window.devicePixelRatio||1, W = cv.clientWidth, Hh = cv.clientHeight; if (!W) return;
   cv.width = W*dpr; cv.height = Hh*dpr; const c = cv.getContext('2d'); c.scale(dpr,dpr);
@@ -920,6 +935,19 @@ function drawSys(){
   const nd = memos.filter(m => m.state === 'done').length, err = memos.filter(m => m.state === 'error').length, sec = memos.reduce((a, m) => a + lenOf(m), 0);
   $('#sys').textContent = memos.length ? `${memos.length.toLocaleString()} memos · ${Math.round(sec / 60).toLocaleString()} min${nd < memos.length - err ? ` · ${nd.toLocaleString()} polished` : ''}${storeTxt ? ' · ' + storeTxt : ''}` : 'no memos yet · everything stays on this device';
 }
+
+/* color themes: Original (default), Paper, Terminal */
+const THEMES = [['original', 'Original', '#e1ad01'], ['paper', 'Paper', '#ebe4d1'], ['terminal', 'Terminal', '#0b0a07']];
+function applyTheme(id, say){
+  const t = THEMES.find(x => x[0] === id) || THEMES[0]; document.documentElement.dataset.theme = t[0];
+  try { localStorage.setItem('aa_theme', t[0]); } catch(e){}
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = t[2];
+  const b = document.getElementById('themeBtn'); if (b){ b.textContent = '◐ ' + t[1]; b.title = 'Color theme: ' + t[1] + ' (tap for the next one)'; }
+  readTheme(); if (typeof drawRows === 'function' && listEl) drawRows(true);
+  if (say) toast('Theme: ' + t[1]);
+}
+document.getElementById('themeBtn').addEventListener('click', () => { const cur = document.documentElement.dataset.theme || 'original'; const i = THEMES.findIndex(x => x[0] === cur); applyTheme(THEMES[(i + 1) % THEMES.length][0], true); });
+applyTheme(document.documentElement.dataset.theme || 'original');
 
 /* ---------- downloads with the deck's speed / pitch / reverse baked in ---------- */
 const fxNow = () => { const s = P.settings; return {rev: s.rev, speed: s.speed, pitch: s.pitch, hold: s.hold}; };
