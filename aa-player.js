@@ -498,5 +498,5 @@ function titleOf(x, mode){   // x: {name, date(ms), len(s), vibe, kind}
 }
 function titleMode(){ try { const m = localStorage.getItem(TITLE_LS); return TITLE_MODES.some(t => t[0] === m) ? m : 'orig'; } catch(e){ return 'orig'; } }
 function setTitleMode(m){ try { localStorage.setItem(TITLE_LS, m); } catch(e){} }
-window.AA = { titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
+window.AA = { nameDate, titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
 })();

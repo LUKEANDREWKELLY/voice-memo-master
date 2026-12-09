@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091452">
+<link rel="stylesheet" href="../aa.css?v=202612091454">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -39,7 +39,7 @@ main{max-width:none;margin:0;padding-bottom:calc(40px + var(--safeB))}
 footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid var(--grid)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));z-index:69;background:var(--bar);color:var(--barink);border:1px solid var(--grid);padding:5px 10px;font-size:11px;max-width:calc(100vw - 20px)}
 .toast[hidden]{display:none}
-:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 90px 110px 28px 28px}
+:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px minmax(150px,.7fr) 84px 110px 28px 28px}
 @media (max-width:1000px) and (min-width:761px){:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 28px 28px}.c-w,.vh-w,.c-b,.vh-b{display:none!important}}
 @media (max-width:760px){:root{--rc:32px minmax(0,1fr) 42px 28px 28px}}
 @media (max-width:560px){.bar1{flex-wrap:wrap}.who{order:3;flex:1 1 100%;border-top:1px solid var(--grid);padding:3px 8px;white-space:normal;line-height:1.3}.brand{flex:1 1 auto}.lib{grid-template-columns:1fr 1fr auto}.lib input{grid-column:1/-1;border-bottom:1px solid var(--grid)}.brand{font-size:12px;letter-spacing:.06em}}
@@ -54,25 +54,29 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
   <div class="lib"><input type="search" id="q" placeholder="search songs" aria-label="Search songs">
     <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="az">A–Z</option><option value="added">Just added</option><option value="long">Longest</option><option value="short">Shortest</option></select>
     <select id="titles" aria-label="How titles look" title="Titles: rename everything at once (display only)"></select><span class="count" id="count"></span></div>
-  <div class="listwrap"><div class="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Shelf</span><span class="vh-w">Wave</span><span>↗</span><span>⤓</span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
+  <div class="room" id="room"><div class="roomx"><button id="roomT" aria-expanded="true">Archive room ▾</button></div><div id="roomBody"><div class="stats" id="stats"></div><div class="heat" id="heat"></div></div><div class="chips" id="chips"></div></div>
+  <div class="listwrap"><div class="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Bucket</span><span class="vh-w">Wave</span><span>↗</span><span>⤓</span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
   <div class="msg" id="msg">loading the archive<span class="cur"></span></div>
   <footer>Public archive, published from <a href="../">AUDIO ARCHIVER</a>. The deck up top changes how every song plays, just on your device. <span id="build"></span></footer>
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091452"></script>
+<script src="../aa-player.js?v=202612091454"></script>
+<script src="../aa-room.js?v=202612091454"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
 let songs = [], shown = [], sortMode = 'new', artist = '', rowH = 56, vS = -1, vE = -1, byId = new Map();
 try { sortMode = localStorage.getItem('vmm_gal_sort') || 'new'; } catch(e){}
 const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = AA.fmt, tms = s => Date.parse(s.date) || 0, day = s => s.date ? new Date(s.date).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '';
+const fmt = AA.fmt, tms = s => s._t != null ? s._t : (s._t = AA.nameDate(s.title) || Date.parse(s.date) || 0), day = s => s.date ? new Date(s.date).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '';
 const coll = new Intl.Collator(undefined, {numeric:true, sensitivity:'base'});
 const SORTS = { new:(a,b) => tms(b)-tms(a), old:(a,b) => tms(a)-tms(b), az:(a,b) => coll.compare(dn(a), dn(b)), added:(a,b) => (Date.parse(b.added)||0)-(Date.parse(a.added)||0) || tms(b)-tms(a), long:(a,b) => (b.duration||0)-(a.duration||0), short:(a,b) => (a.duration||0)-(b.duration||0) };
 // where a song's sound file lives: its own url (shelves 2 and 3 are other sites on this origin) wins over the older file field
 let tMode = AA.titleMode();
 const dn = x => tMode === 'orig' ? x.title : AA.titleOf({name: x.title, date: tms(x), len: x.duration, vibe: x.vibe, kind: x.kind}, tMode);
+const F = AAROOM.loadFilter('aa_gal_filter');
+function drawRoom(){ const all = songs.map(x => x._it); AAROOM.drawStats($('#stats'), all, shown.map(x => x._it)); AAROOM.drawHeat($('#heat'), all, F); AAROOM.drawChips($('#chips'), shown.map(x => x._it), F); }
 const srcOf = s => s.url ? (/^https?:|^\//.test(s.url) ? s.url : '../' + s.url) : '../' + s.file;
 const lufsOf = s => { try { const v = JSON.parse(s.sig || 'null'); return Array.isArray(v) && isFinite(v[3]) ? +v[3] : null; } catch(e){ return null; } };
 let toastT; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2400); };
@@ -101,7 +105,8 @@ const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='
 const rowHeight = () => matchMedia('(min-width:761px)').matches ? 24 : 40;
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
-  shown = songs.filter(s => !q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s)).toLowerCase())).includes(q)).sort(SORTS[sortMode] || SORTS.new);
+  shown = songs.filter(s => AAROOM.pass(F, s._it) && (!q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s)).toLowerCase())).includes(q))).sort(SORTS[sortMode] || SORTS.new);
+  drawRoom();
   rowH = rowHeight(); listEl.style.height = shown.length * rowH + 'px';
   $('#count').textContent = songs.length ? `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}` : '';
   vS = vE = -1; drawRows(true);
@@ -114,9 +119,9 @@ function drawRows(force){
   for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
     h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
       + `<span class="c-n">${i + 1}</span><span class="c-p"><button data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button></span>`
-      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.bucket || '')].filter(Boolean).join(' · ')}</span></div>`
+      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
       + `<span class="c-d">${isoDay(t)}</span><span class="c-tm">${hhmm(t)}</span><span class="c-l">${x.duration ? fmt(x.duration) : ''}</span>`
-      + `<span class="c-g">${x._new ? '<span class="tg k">new</span>' : ''}${x.bucket ? `<span class="tg">${escH(x.bucket)}</span>` : ''}</span><span class="c-b">${x.shelf ? 'shelf ' + x.shelf : 'shelf 1'}</span>`
+      + `<span class="c-g">${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
       + `<span class="c-w">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}</span>`
       + `<span class="c-x"><button data-a="share" aria-label="Share ${escH(x.title)}" title="Share">↗</button></span><span class="c-x"><a href="${escH(srcOf(x))}" download="${escH(dlName(x))}" aria-label="Download ${escH(x.title)}" title="Download">⤓</a></span></div>`; }
   listEl.innerHTML = h;
@@ -142,6 +147,10 @@ function reveal(s){ let i = shown.indexOf(s); if (i < 0){ $('#q').value = ''; re
 { let t; $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { scrollTo({top: 0}); render(); }, 120); }); }
 { const sel = $('#titles'); sel.innerHTML = AA.TITLE_MODES.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); sel.value = tMode;
   sel.addEventListener('change', () => { tMode = sel.value; AA.setTitleMode(tMode); songs.forEach(x => x._s = null); render(); P.refreshTitle(); toast('Titles: ' + sel.options[sel.selectedIndex].text); }); }
+$('#chips').addEventListener('click', e => { if (AAROOM.chipClick(e, F)){ AAROOM.saveFilter('aa_gal_filter', F); render(); } });
+$('#heat').addEventListener('click', e => { if (AAROOM.heatClick(e, F)){ AAROOM.saveFilter('aa_gal_filter', F); render(); } });
+{ const set = o => { $('#roomBody').hidden = !o; $('#roomT').setAttribute('aria-expanded', String(o)); $('#roomT').textContent = 'Archive room ' + (o ? '▴' : '▾'); try { localStorage.setItem('aa_room', o ? 1 : 0); } catch(e){} if (ready) drawRows(true); };
+  let o = matchMedia('(min-width:761px)').matches; try { const v = localStorage.getItem('aa_room'); if (v != null) o = v === '1'; } catch(e){} set(o); $('#roomT').addEventListener('click', () => set($('#roomBody').hidden)); }
 $('#sort').value = sortMode; $('#sort').addEventListener('change', () => { sortMode = $('#sort').value; try { localStorage.setItem('vmm_gal_sort', sortMode); } catch(e){} render(); });
 
 /* the song list: gallery.json (written by the app, with shelves) plus the root songs.json; an entry's url points at whichever shelf holds it */
@@ -159,6 +168,7 @@ async function refresh(first){
   let list; try { list = await fetchList(); } catch(e){ if (first){ $('#msg').hidden = false; $('#msg').textContent = '> offline. Connect to the internet to hear the archive.'; } return; }
   const ns = sigOf(list); if (ns === sig) return; const had = new Set(songs.map(s => s.id)); sig = ns;
   const old = new Map(songs.map(s => [s.id, s])); songs = list.map(s => { const o = old.get(s.id); if (o){ Object.assign(o, s); o._s = null; return o; } if (!first && had.size) s._new = true; return s; });
+  for (const x of songs) x._it = {tags: x.tags, kind: x.kind, date: tms(x), len: x.duration || 0, title: x.title};
   const added = first ? 0 : songs.filter(s => s._new && !had.has(s.id)).length;
   $('#who').innerHTML = (artist ? `<b>${escH(artist)}</b> · ` : '') + `public archive · ${songs.length.toLocaleString()} songs`;
   $('#msg').hidden = !!songs.length; if (!songs.length) $('#msg').textContent = '> nothing published yet.';
@@ -168,7 +178,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091452.';
+$('#build').textContent = 'Build 202612091454.';
 })();
 </script>
 </body>
