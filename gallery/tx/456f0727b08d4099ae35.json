@@ -1,0 +1,1 @@
+{"id":"456f0727b08d4099ae35","lang":"en","model":"whisper-small","speech":true,"words":8,"text":"Something I said to all of my friends","segs":[{"s":144.2,"e":145.6,"t":"Something I said to all of my friends","w":[[144.24,1.4,"Something"],[145.64,0.0,"I"],[145.64,0.0,"said"],[145.64,0.0,"to"],[145.64,0.0,"all"],[145.64,0.0,"of"],[145.64,0.0,"my"],[145.64,0.0,"friends"]]}]}

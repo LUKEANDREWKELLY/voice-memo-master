@@ -1,0 +1,1 @@
+{"id":"9d7ab27caa564af3aa73","lang":"en","model":"whisper-small","speech":true,"words":6,"text":"Yeah, we were sitting... Of course.","segs":[{"s":48.5,"e":50.9,"t":"Yeah, we were sitting...","w":[[48.5,0.9,"Yeah,"],[49.48,0.04,"we"],[49.52,0.36,"were"],[49.88,1.04,"sitting..."]]},{"s":54.7,"e":56.0,"t":"Of course.","w":[[54.68,0.2,"Of"],[54.88,1.16,"course."]]}]}
