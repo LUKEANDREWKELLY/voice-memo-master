@@ -1,5 +1,15 @@
 [
 {
+"sha": "46d7d14",
+"date": "2026-12-09T15:26:10-05:00",
+"msg": "Controls regrouped into four clear colored blocks (SOUND, TIME, QUEUE, TONE) that fold to a one-line summary, light up what you changed, and reset one group at a time; notes now find their memo by name, time written, or matching words"
+},
+{
+"sha": "ecfbf09",
+"date": "2026-12-09T15:20:12-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "9afa18b",
 "date": "2026-12-09T15:20:11-05:00",
 "msg": "HOOK hops on THE TAPE (jump song to song straight to the catchy part), skipped clips snap to the nearest playable one, and a THEMES map for the archive's visual memoir"
@@ -987,16 +997,6 @@
 {
 "sha": "6cd071d",
 "date": "2026-09-26T22:20:38-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "6630d90",
-"date": "2026-09-26T22:20:38-04:00",
-"msg": "My résumé is up: cop, psych ward worker, psych ward patient (both sides of the door), and a personal note to Christopher Nolan"
-},
-{
-"sha": "c8f552c",
-"date": "2026-09-26T22:20:34-04:00",
 "msg": "Build log data"
 }
 ]
