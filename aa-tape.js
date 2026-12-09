@@ -99,7 +99,7 @@ function create(o){
       if (pk && pk.length && it.len){ let v = pk[Math.min(pk.length - 1, Math.floor(pos.off / it.len * pk.length))] / (it.hi ? 255 : 99); if (it.hi) v = v * v; lvl = v > 0.001 ? Math.round(20 * Math.log10(v)) + ' dB' : '−∞ dB'; }
       const ch = (it.tags || []).filter(t => LANES.some(l => l[0] === t)).map(t => LANES.find(l => l[0] === t)[1]).join('+') || '—';
       let before = 0; for (let k = 0; k < pos.i; k++) before += items[k].len; const tot = x0.length ? items.reduce((a, x) => a + x.len, 0) : 0;
-      const txt = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())} │ +${fmt(pos.off)}/${fmt(it.len)} │ CH ${ch} │ LVL ${lvl || '—'} │ ${it.title} │ #${pos.i + 1}/${items.length} · ${hrs(before + pos.off)} of ${hrs(tot)}${it.pass === false ? ' │ FILTERED OUT' : ''}`;
+      const txt = `${AA.bookDate(+t)} │ +${fmt(pos.off)}/${fmt(it.len)} │ CH ${ch} │ LVL ${lvl || '—'} │ ${it.title} │ #${pos.i + 1}/${items.length} · ${hrs(before + pos.off)} of ${hrs(tot)}${it.pass === false ? ' │ FILTERED OUT' : ''}`;
       if (ro.textContent !== txt) ro.textContent = txt; }
     const zt = pps >= 1 ? Math.round(pps) + ' px/s' : (1 / pps >= 3600 ? (1 / pps / 3600).toFixed(1) + ' h/px' : Math.round(1 / pps) + ' s/px'); if (zl.textContent !== zt) zl.textContent = zt;
   }

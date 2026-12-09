@@ -688,6 +688,8 @@ const P = AA.create({
   baked: m => whichOf(m) === 'master' ? {...KNOB0, ...(m.baked||{})} : {},
   subline: m => (whichOf(m) === 'orig' ? 'raw' : ''),
   idle: () => memos.length ? `${memos.length.toLocaleString()} memo${memos.length === 1 ? '' : 's'} ready. Press play.` : 'No signal. Import your memos.',
+  voiceOf: m => ({tags: m.cls ? m.cls.tags : null, kind: m.cls ? m.cls.kind : null}),
+  onVoice: v => { render(); toast(v === 'nv' ? 'NO VOICE: talk-only and sung-only memos are skipped' : v === 'vo' ? 'VOICE ONLY: pure instrumentals are skipped' : 'ALL: everything plays'); },
   onChange: () => { if (!deckReady) return; drawRows(true); drawSheetPlay(); drawNPx(); syncDock(false); },
   onSettings: () => { if (sheetM) drawSheet(); },
   onResize: () => { if (deckReady) drawRows(true); },
@@ -739,10 +741,10 @@ function subOf(m){
   if (whichOf(m) === 'orig' && m.state === 'done') p.push('raw');
   return p.join(' · ');
 }
-const fmtDay = ms => ms ? new Date(ms).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '';
+const fmtDay = ms => ms ? AA.bookDate(ms) : '';
 const pad2 = n => String(n).padStart(2, '0');
-const isoDay = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
-const hhmm = ms => { if (!ms) return ''; const d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const isoDay = ms => AA.bookDay(ms), isoDay0 = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const hhmm = ms => AA.bookTime(ms), hhmm0 = ms => { if (!ms) return ''; const d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 function stateCell(m){
   if (m.state === 'error') return `<span class="err">${escH(m.error || 'unreadable')}</span>`;
   if (m.state !== 'done'){ const qi = queue.findIndex(([x]) => x === m); return `<span class="tg k">${m === polishingNow ? escH(m.step || 'polishing') + '…' : qi >= 0 ? 'line #' + (qi + 1) : 'in line'}</span>`; }
@@ -755,7 +757,7 @@ function drawRows(force){
   if (!force && s === vS && e === vE) return; vS = s; vE = e;
   const pk = P.currentKey, paused = P.paused, wide = rowH === ROW_WIDE; let h = '';
   for (let i = s; i < e; i++){ const m = shown[i], on = m.id === pk, ok = m.state !== 'error', pub = pubMap[m.id], rd = recDate(m), len = lenOf(m), bi = bk.map[m.id];
-    h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${editMode && picked.has(m.id) ? ' picked' : ''}" role="listitem" data-id="${escH(m.id)}" style="top:${i * rowH}px;height:${rowH}px">`
+    h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${editMode && picked.has(m.id) ? ' picked' : ''}${AA.voiceOk({tags: m.cls ? m.cls.tags : null, kind: m.cls ? m.cls.kind : null}) ? '' : ' vx'}" role="listitem" data-id="${escH(m.id)}" style="top:${i * rowH}px;height:${rowH}px">`
       + `<span class="c-n">${i + 1}</span>`
       + (editMode ? `<label class="c-sel"><input type="checkbox" data-a="pick" ${picked.has(m.id) ? 'checked' : ''} aria-label="Select ${escH(m.name)}"></label>`
                   : `<span class="c-p"><button data-a="play" ${ok ? '' : 'disabled'} aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(m.name)}">${on && !paused ? PAUSE : PLAY}</button></span>`)
@@ -974,7 +976,7 @@ $('#distill').addEventListener('click', e => { const b = e.target.closest('butto
   else if (d === 'clr'){ picked.clear(); render(); }
   else if (d === 'pub') publishSongs(memos.filter(m => picked.has(m.id) && m.state === 'done')); });
 function feedTape(){ if (!TP) return; const ok = new Set(shown.map(m => m.id)); chrono = memos.slice().sort((a, b) => recDate(a) - recDate(b));
-  for (const m of chrono){ const t = m._tp || (m._tp = {key: m.id}); t.date = recDate(m); t.len = Math.max(0.5, lenOf(m)); t.peaks = m.wave ? tapePeaks(m) : null; t.tags = m.cls ? m.cls.tags : null; t.conf = m.cls ? m.cls.conf : null; t.title = dn(m); t.pass = ok.has(m.id) && m.state !== 'error'; }
+  for (const m of chrono){ const t = m._tp || (m._tp = {key: m.id}); t.date = recDate(m); t.len = Math.max(0.5, lenOf(m)); t.peaks = m.wave ? tapePeaks(m) : null; t.tags = m.cls ? m.cls.tags : null; t.conf = m.cls ? m.cls.conf : null; t.title = dn(m); t.pass = ok.has(m.id) && m.state !== 'error' && AA.voiceOk({tags: m.cls ? m.cls.tags : null, kind: m.cls ? m.cls.kind : null}); }
   $('#tape').hidden = !memos.length; TP.setItems(chrono.map(m => m._tp)); }
 function tapePeaks(m){ // the polished part of the waveform, as 0..99
   if (m._tpk && m._tpk.k === m.state + m.start) return m._tpk.v; const w = m.wave, n = w.length, a = m.state === 'done' && m.total ? Math.floor(m.start / m.total * n) : 0, b = m.state === 'done' && m.total ? Math.ceil(m.end / m.total * n) : n;
@@ -1053,7 +1055,7 @@ async function runTags(){
 document.addEventListener('click', e => { if (e.target.closest('#tagBtn')){ if (tagState.on){ tagState.on = false; tagUi(); } else runTags(); } });
 
 /* ---------- transcripts on this device (off until you turn them on; Whisper runs in a worker) ---------- */
-const TXDB = 'aa-tx', BUILD_V = '202612091512';
+const TXDB = 'aa-tx', BUILD_V = '202612091517';
 let txDb = null, txRun = null, txState = {done: 0, total: 0, on: false, load: ''}; const txCache = new Map();
 const txOpen = () => txDb || (txDb = new Promise((res, rej) => { const r = indexedDB.open(TXDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function txGetAll(){ const d = await txOpen(); return new Promise(res => { const out = new Map(), c = d.transaction('t').objectStore('t').openCursor(); c.onsuccess = () => { const cu = c.result; if (cu){ out.set(cu.key, cu.value); cu.continue(); } else res(out); }; c.onerror = () => res(out); }); }
@@ -1102,7 +1104,7 @@ const DK = AATX.dock({ now: () => P.currentKey ? {key: P.currentKey, t: P.posSec
   follow: () => syncDock(true) });
 function syncDock(force, open){ const k = P.currentKey; if (!k || (DK.closed() && !force)) return; if (k === DK.key() && !force) return;
   const t = txCache.get(k), m = memoById.get(k); if (!t || !t.speech){ if (!force) DK.hide(); else if (m) toast(t ? 'No words heard in this one.' : 'Not transcribed yet. Use “transcribe all” in the archive room.'); return; }
-  DK.show(k, m ? dn(m) : '', t, {open}); DK.setQuery(searchQ()); }
+  DK.show(k, m ? dn(m) + ' · ' + AA.bookDate(recDate(m)) : '', t, {open}); DK.setQuery(searchQ()); }
 
 /* ---------- downloads with the deck's speed / pitch / reverse baked in ---------- */
 const fxNow = () => { const s = P.settings; return {rev: s.rev, speed: s.speed, pitch: s.pitch, hold: s.hold}; };

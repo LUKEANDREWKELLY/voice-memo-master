@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091512">
+<link rel="stylesheet" href="../aa.css?v=202612091517">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -39,8 +39,8 @@ main{max-width:none;margin:0;padding-bottom:calc(40px + var(--safeB))}
 footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid var(--grid)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));z-index:69;background:var(--bar);color:var(--barink);border:1px solid var(--grid);padding:5px 10px;font-size:11px;max-width:calc(100vw - 20px)}
 .toast[hidden]{display:none}
-:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px minmax(150px,.7fr) 84px 110px 28px 28px}
-@media (max-width:1000px) and (min-width:761px){:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 28px 28px}.c-w,.vh-w,.c-b,.vh-b{display:none!important}}
+:root{--rc:34px 28px minmax(140px,1fr) 158px 62px 44px minmax(150px,.7fr) 84px 110px 28px 28px}
+@media (max-width:1000px) and (min-width:761px){:root{--rc:34px 28px minmax(140px,1fr) 158px 62px 44px 160px 28px 28px}.c-w,.vh-w,.c-b,.vh-b{display:none!important}}
 @media (max-width:760px){:root{--rc:32px minmax(0,1fr) 42px 28px 28px}}
 @media (max-width:560px){.bar1{flex-wrap:wrap}.who{order:3;flex:1 1 100%;border-top:1px solid var(--grid);padding:3px 8px;white-space:normal;line-height:1.3}.brand{flex:1 1 auto}.lib{grid-template-columns:1fr 1fr auto}.lib input{grid-column:1/-1;border-bottom:1px solid var(--grid)}.brand{font-size:12px;letter-spacing:.06em}}
 </style>
@@ -62,10 +62,10 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091512"></script>
-<script src="../aa-room.js?v=202612091512"></script>
-<script src="../aa-tape.js?v=202612091512"></script>
-<script src="../aa-tx.js?v=202612091512"></script>
+<script src="../aa-player.js?v=202612091517"></script>
+<script src="../aa-room.js?v=202612091517"></script>
+<script src="../aa-tape.js?v=202612091517"></script>
+<script src="../aa-tx.js?v=202612091517"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -82,10 +82,10 @@ const dn = x => tMode === 'orig' ? x.title : AA.titleOf({name: x.title, date: tm
 const F = AAROOM.loadFilter('aa_gal_filter');
 function feedTape(){ if (!TP) return; const ok = new Set(shown.map(x => x.id));
   if (chrono.length !== songs.length) chrono = songs.slice().sort((a, b) => tms(a) - tms(b));
-  for (const x of chrono){ const t = x._tp || (x._tp = {key: x.id}); t.date = tms(x); t.len = x.duration || 1; t.peaks = x.peaks; t.tags = x.tags; t.conf = x.tagc; t.title = dn(x); t.pass = ok.has(x.id); if (hiPeaks && !t.hi) t.hi = hiPeaks(x.id); }
+  for (const x of chrono){ const t = x._tp || (x._tp = {key: x.id}); t.date = tms(x); t.len = x.duration || 1; t.peaks = x.peaks; t.tags = x.tags; t.conf = x.tagc; t.title = dn(x); t.pass = ok.has(x.id) && AA.voiceOk(x); if (hiPeaks && !t.hi) t.hi = hiPeaks(x.id); }
   TP.setItems(chrono.map(x => x._tp)); }
 function drawRoom(){ const all = songs.map(x => x._it); AAROOM.drawStats($('#stats'), all, shown.map(x => x._it)); AAROOM.drawHeat($('#heat'), all, F); AAROOM.drawChips($('#chips'), shown.map(x => x._it), F); }
-const srcOf = s => s.url ? (/^https?:|^\//.test(s.url) ? s.url : '../' + s.url) : '../' + s.file;
+const urlOf = u => /^https?:|^\//.test(u) ? u : '../' + u, srcOf = s => s.url ? urlOf(s.url) : '../' + s.file;
 const lufsOf = s => { try { const v = JSON.parse(s.sig || 'null'); return Array.isArray(v) && isFinite(v[3]) ? +v[3] : null; } catch(e){ return null; } };
 let toastT; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2400); };
 async function share(s){
@@ -98,7 +98,8 @@ let ready = false;
 const P = AA.create({
   audio: player, deck: $('#deck'), vendorBase: '../vendor/', art: '../icons/',
   key: s => s.id, getList: () => tapeMode ? chrono.filter(x => x._tp.pass) : shown,
-  resolve: async s => ({url: srcOf(s), tag: s.hash || s.sha || String(s.bytes || ''), hints: {lufs: lufsOf(s), h: 0, t: 0, d: s.duration, peaks: s.peaks}}),
+  resolve: async s => { const st = AA.stemOf(s), tag = s.hash || s.sha || String(s.bytes || ''); return st.url ? {url: urlOf(st.url), tag: tag + '|' + st.stem, hints: {h: 0, t: 0, d: s.duration, peaks: s.peaks}} : {url: srcOf(s), tag, hints: {lufs: lufsOf(s), h: 0, t: 0, d: s.duration, peaks: s.peaks}}; },
+  onVoice: m => { render(); toast(m === 'nv' ? 'NO VOICE: talk-only and sung-only clips are skipped' : m === 'vo' ? 'VOICE ONLY: pure instrumentals are skipped' : 'ALL: everything plays'); },
   meta: s => ({title: dn(s), artist: artist || 'AUDIO ARCHIVER', album: 'Public archive'}),
   idle: () => songs.length ? `${songs.length.toLocaleString()} songs. Press play.` : 'Loading…',
   onChange: () => { if (ready){ drawRows(true); drawX(); syncDock(false); } }, onResize: () => { if (ready) drawRows(true); },
@@ -117,7 +118,7 @@ let scrubT = 0; function scrubRow(id){ const now = performance.now(); if (now - 
 fetch('peaks.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(async ix => { if (!ix) return; const b = await (await fetch('peaks.bin', {cache: 'no-cache'})).arrayBuffer(); const u8 = new Uint8Array(b);
   hiPeaks = id => { const e = ix.idx[id]; return e ? u8.subarray(e[0], e[0] + e[1]) : null; }; for (const x of songs) if (x._tp) x._tp.hi = hiPeaks(x.id); TP.redraw(); }).catch(() => {});
 function drawX(){ const c = P.current, a = document.querySelector('.g-dl'); if (!a) return; if (c){ a.href = srcOf(c); a.download = dlName(c); a.removeAttribute('aria-disabled'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); } document.querySelector('.g-sh').disabled = !c; }
-const pad2 = n => String(n).padStart(2, '0'), isoDay = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }, hhmm = t => { if (!t) return ''; const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const pad2 = n => String(n).padStart(2, '0'), isoDay = t => AA.bookDay(t), isoDay0 = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }, hhmm = t => AA.bookTime(t), hhmm0 = t => { if (!t) return ''; const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
 const rowHeight = () => matchMedia('(min-width:761px)').matches ? 24 : 40;
 // transcripts (made on the box by the archive's whisper pass; any missing file just means no transcript)
@@ -126,8 +127,8 @@ const DK = AATX.dock({ now: () => P.currentKey ? {key: P.currentKey, t: P.posSec
   onSeek: (k, t) => { if (P.currentKey === k && P.seekSec(t)) return; const s = byId.get(k); if (s){ tapeMode = false; P.play(s, shown, t); } },
   follow: () => syncDock(true) });
 function syncDock(force, open){ const k = P.currentKey; if (!k || (DK.closed() && !force)) return; if (k === DK.key() && !force) return;
-  if (!TX.has(k)){ if (!force) DK.hide(); return; } const s = byId.get(k); DK.show(k, s ? dn(s) : '', TX.peek(k) || false, {open}); DK.setQuery($('#q').value.trim());
-  TX.get(k).then(t => { if (P.currentKey === k && DK.key() === k) DK.show(k, s ? dn(s) : '', t, {open}); }); }
+  if (!TX.has(k)){ if (!force) DK.hide(); return; } const s = byId.get(k); DK.show(k, s ? dn(s) + ' · ' + AA.bookDate(tms(s)) : '', TX.peek(k) || false, {open}); DK.setQuery($('#q').value.trim());
+  TX.get(k).then(t => { if (P.currentKey === k && DK.key() === k) DK.show(k, s ? dn(s) + ' · ' + AA.bookDate(tms(s)) : '', t, {open}); }); }
 TX.index().then(ix => { if (ix.size && songs.length){ songs.forEach(x => x._s = null); render(); } });
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
@@ -144,13 +145,13 @@ function drawRows(force){
   const r = listEl.getBoundingClientRect(), top = -r.top, n = shown.length;
   const s = Math.max(0, Math.floor(top / rowH) - 10), e = Math.min(n, Math.ceil((top + innerHeight) / rowH) + 10);
   if (!force && s === vS && e === vE) return; vS = s; vE = e;
-  const pk = P.currentKey, paused = P.paused, wide = rowH === 24; let h = '';
+  const pk = P.currentKey, paused = P.paused, wide = rowH === 24, vmode = AA.voiceMode(); let h = '';
   for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
-    h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
+    h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}${AA.voiceOk(x, vmode) ? '' : ' vx'}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
       + `<span class="c-n">${i + 1}</span><span class="c-p"><button data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button></span>`
-      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
+      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${[x._new ? 'NEW' : '', AA.bookDate(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
       + `<span class="c-d">${isoDay(t)}</span><span class="c-tm">${hhmm(t)}</span><span class="c-l">${x.duration ? fmt(x.duration) : ''}</span>`
-      + `<span class="c-g">${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
+      + `<span class="c-g">${vmode !== 'all' && AA.stemOf(x, vmode).stem === 'pending' ? '<span class="st-pend" title="The ' + (vmode === 'nv' ? 'instrumental' : 'vocal') + ' stem for this one isn’t made yet, so it plays as recorded">stem pending</span>' : ''}${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
       + `<span class="c-w">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}</span>`
       + `<span class="c-x"><button data-a="share" aria-label="Share ${escH(x.title)}" title="Share">↗</button></span><span class="c-x"><a href="${escH(srcOf(x))}" download="${escH(dlName(x))}" aria-label="Download ${escH(x.title)}" title="Download">⤓</a></span></div>`; }
   listEl.innerHTML = h;
@@ -208,7 +209,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091512.';
+$('#build').textContent = 'Build 202612091517.';
 })();
 </script>
 </body>

@@ -269,6 +269,7 @@ function create(opt){
   }
   let loading = 0;
   const pick = (lo, hi) => { const v = []; for (let x = lo * 2; x <= hi * 2; x++) if (x) v.push(x / 2); return v[Math.floor(Math.random() * v.length)]; };
+  const canP = x => (!opt.canPlay || opt.canPlay(x)) && voiceOk(opt.voiceOf ? opt.voiceOf(x) : x);
   function list(){ const l = opt.getList ? opt.getList() : []; return l.length ? l : lastList; }
   function ordered(l){
     if (!S.shuffle) return l;
@@ -277,7 +278,7 @@ function create(opt){
     return order;
   }
   function step(dir){
-    const l = ordered(list().filter(x => !opt.canPlay || opt.canPlay(x))); if (!l.length) return;
+    const l = ordered(list().filter(canP)); if (!l.length) return;
     let i = cur ? l.findIndex(x => key(x) === curKey) : -1;
     if (i < 0 && cur && dir > 0 && !S.shuffle){ i = -1; }
     const nx = l[((i < 0 ? (dir > 0 ? -1 : 0) : i) + dir + l.length) % l.length];
@@ -295,7 +296,7 @@ function create(opt){
   function toggle(){
     graph();
     if (cur){ if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
-    const l = list().filter(x => !opt.canPlay || opt.canPlay(x)); if (!l.length) return;
+    const l = list().filter(canP); if (!l.length) return;
     play(S.shuffle ? ordered(l)[0] : l[0]);
   }
   function stop(){ tok++; audio.pause(); cur = null; curKey = null; changed(); meta(); }
@@ -341,7 +342,7 @@ function create(opt){
     <button class="aa-b aa-fxt" data-a="rack" aria-expanded="false" aria-controls="aaRack" title="Show or hide every control">FX<b class="aa-car"></b><i></i></button>
     <div class="aa-seek" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="aa-seg"></i><i class="aa-fill"></i></div>
   </div>
-  <div class="aa-strip"><div class="aa-presets" role="group" aria-label="Quick presets"></div><div class="aa-sum" aria-live="polite"></div></div>
+  <div class="aa-strip"><div class="aa-vsw" role="radiogroup" aria-label="Voice">${VOICE_MODES.map(([v, l, h]) => `<button data-voice="${v}" role="radio" title="${h}">${l}</button>`).join('')}</div><div class="aa-presets" role="group" aria-label="Quick presets"></div><div class="aa-sum" aria-live="polite"></div></div>
   <div class="aa-rack" id="aaRack" hidden>
     <div class="aa-c"><div class="aa-ch">Speed<output data-o="speed"></output></div><div class="aa-cb"><input type="range" data-k="speed" min="0.5" max="2" step="0.05" aria-label="Speed"></div></div>
     <div class="aa-c"><div class="aa-ch">Speed mode</div><div class="aa-cb seg" role="group" aria-label="Speed changes"><button data-set="hold:1" title="Faster or slower, same key">Held</button><button data-set="hold:0" title="Like a tape machine: slower is deeper, faster is higher">Vari</button></div></div>
@@ -384,12 +385,15 @@ function create(opt){
     for (const k of ['loud','warmth','sparkle']) q(`[data-o="${k}"]`).textContent = fmtDb(S[k]);
     for (const b of qa('[data-set]')){ const on = b.dataset.set.split(',').every(kv => { const [k, v] = kv.split(':'); return String(typeof S[k] === 'boolean' ? (S[k] ? 1 : 0) : S[k]) === v; }); b.setAttribute('aria-pressed', String(on)); }
     for (const b of qa('[data-tog]')) b.setAttribute('aria-pressed', String(!!S[b.dataset.tog]));
+    { const vm = voiceMode(); for (const b of qa('[data-voice]')){ b.setAttribute('aria-checked', String(b.dataset.voice === vm)); b.setAttribute('aria-pressed', String(b.dataset.voice === vm)); } deck.dataset.vmode = vm; }
     for (const b of qa('.aa-pre')){ const p = PRESETS.find(x => x.id === b.dataset.p); b.setAttribute('aria-pressed', String(presetOn(p))); }
     const s = summary(); q('.aa-sum').textContent = busyMsg || (s.length ? s.join(' · ') : 'straight playback');
     q('.aa-fxt i').textContent = s.length ? s.length : '';
     deck.classList.toggle('fx-on', s.length > 0);
   }
   function say(t){ busyMsg = t; sync(); }
+  function setVoice(m){ if (m === voiceMode()) return; try { localStorage.setItem('aa_voice', m); } catch(e){} sync(); opt.onVoice && opt.onVoice(m);
+    if (cur){ if (!voiceOk(opt.voiceOf ? opt.voiceOf(cur) : cur, m)){ if (!audio.paused) next(); } else reload(false); } }
   function change(patch, why){
     const was = {rev: S.rev, pitch: S.pitch}; Object.assign(S, patch); clean(S); save();
     if ('speed' in patch || 'hold' in patch) applyRate();
@@ -418,6 +422,7 @@ function create(opt){
     const b = e.target.closest('button'); if (!b || !deck.contains(b)) return;
     if (b.dataset.set){ const p = {}; b.dataset.set.split(',').forEach(kv => { const [k, v] = kv.split(':'); p[k] = typeof DEF[k] === 'boolean' ? v === '1' : typeof DEF[k] === 'number' ? +v : v; }); change(p); return; }
     if (b.dataset.tog){ change({[b.dataset.tog]: !S[b.dataset.tog]}); return; }
+    if (b.dataset.voice){ setVoice(b.dataset.voice); return; }
     if (b.dataset.p){ const p = PRESETS.find(x => x.id === b.dataset.p); const patch = {}; MODE_KEYS.forEach(k => patch[k] = k in p.set ? p.set[k] : DEF[k]); change(patch);
       opt.toast && opt.toast(p.id === 'normal' ? 'Back to straight playback.' : p.label + ': ' + p.hint.toLowerCase() + '.'); return; }
     const a = b.dataset.a;
@@ -500,7 +505,23 @@ function titleOf(x, mode){   // x: {name, date(ms), len(s), vibe, kind}
   }
   return x.name;
 }
-function titleMode(){ try { const m = localStorage.getItem(TITLE_LS); return TITLE_MODES.some(t => t[0] === m) ? m : 'orig'; } catch(e){ return 'orig'; } }
+function titleMode(){ try { const m = localStorage.getItem(TITLE_LS); return TITLE_MODES.some(t => t[0] === m) ? m : 'suggest'; } catch(e){ return 'suggest'; } }
 function setTitleMode(m){ try { localStorage.setItem(TITLE_LS, m); } catch(e){} }
-window.AA = { nameDate, titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
+/* the VOICE switch: ALL · VOICE ONLY · NO VOICE (one setting for every page) */
+const VOICE_MODES = [['all', 'ALL', 'Everything plays'], ['vo', 'VOICE ONLY', 'Only recordings with talking or singing; vocal stems where they exist'], ['nv', 'NO VOICE', 'Skips talk-only and sung-only clips; instrumental stems for songs with vocals']];
+const VOX = ['speech', 'singing', 'humming', 'beatbox'], INST = ['piano', 'guitar', 'drums', 'synth'];
+// 'voice' = only voice, 'inst' = no voice, 'mix' = both, null = not tagged yet (plays in every mode)
+function voiceClass(x){ const t = x && x.tags; if (!Array.isArray(t)) return null; const v = t.some(g => VOX.includes(g)), i = t.some(g => INST.includes(g)) || ['instrumental', 'master', 'demo'].includes(x.kind);
+  return v && !i ? 'voice' : !v ? 'inst' : 'mix'; }
+const voiceMode = () => { try { const v = localStorage.getItem('aa_voice'); return v === 'vo' || v === 'nv' ? v : 'all'; } catch(e){ return 'all'; } };
+const voiceOk = (x, m) => { m = m || voiceMode(); if (m === 'all') return true; const c = voiceClass(x); return !c || (m === 'nv' ? c !== 'voice' : c !== 'inst'); };
+// which file to play in this mode: the stem when there is one; pending = it should have a stem but none is made yet
+function stemOf(x, m){ m = m || voiceMode(); const c = voiceClass(x); if (m === 'nv' && c === 'mix') return x.nv ? {url: x.nv, stem: 'nv'} : {stem: 'pending'}; if (m === 'vo' && c === 'mix') return x.vo ? {url: x.vo, stem: 'vo'} : {stem: 'pending'}; return {}; }
+/* dates that read like a book: September 26th, 2026 · 6:50 PM (the viewer's own clock) */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ordn = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th','st','nd','rd'][n % 10] || 'th');
+const bookDay = ms => { if (!ms) return ''; const d = new Date(ms); return isNaN(d) ? '' : `${MONTHS[d.getMonth()]} ${ordn(d.getDate())}, ${d.getFullYear()}`; };
+const bookTime = ms => { if (!ms) return ''; const d = new Date(ms); if (isNaN(d)) return ''; const h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const bookDate = ms => ms ? bookDay(ms) + ' · ' + bookTime(ms) : '';
+window.AA = { bookDay, bookTime, bookDate, VOICE_MODES, voiceClass, voiceMode, voiceOk, stemOf, nameDate, titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
 })();

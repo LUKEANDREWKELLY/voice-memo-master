@@ -214,3 +214,12 @@ input[type=range]::-moz-range-thumb{width:8px;height:14px;background:var(--ink);
 .ds-s button.ds-go:not(:disabled){background:var(--acc);color:var(--accink);font-weight:700}
 .ds-k{font:normal 700 9.5px/22px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:0 6px;color:var(--ink)}
 @media (min-width:761px){.txd-b{max-height:min(30vh,240px)}}
+/* VOICE switch: ALL · VOICE ONLY · NO VOICE, the first thing in the mode strip */
+.aa-vsw{display:flex;flex:none;border-right:2px solid var(--grid);background:var(--bar)}
+.aa-vsw button{border:none;border-right:1px solid var(--barline);background:var(--bar);color:var(--barink);font:800 10.5px/1 var(--mono);letter-spacing:.07em;padding:0 11px;min-height:26px;cursor:pointer;white-space:nowrap}
+.aa-vsw button:last-child{border-right:none}
+.aa-vsw button[aria-pressed="true"]{background:var(--acc);color:var(--accink)}
+.aa-deck[data-vmode="nv"] .aa-vsw button[data-voice="nv"],.aa-deck[data-vmode="vo"] .aa-vsw button[data-voice="vo"]{box-shadow:inset 0 -3px 0 var(--sig)}
+@media (max-width:760px){.aa-strip{flex-wrap:wrap}.aa-vsw{flex:1 0 100%;border-right:none;border-bottom:1px solid var(--grid)}.aa-vsw button{flex:1;min-height:32px;font-size:11px}}
+.row.vx{opacity:.38}
+.st-pend{font:9px var(--mono);color:var(--muted);border:1px dashed var(--muted);padding:0 3px;margin-right:4px}
