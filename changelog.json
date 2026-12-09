@@ -1,5 +1,15 @@
 [
 {
+"sha": "ece20f2",
+"date": "2026-12-09T15:03:41-05:00",
+"msg": "The app gets THE TAPE, the archive room with filters, and on-device auto-tagging"
+},
+{
+"sha": "c1ce82f",
+"date": "2026-12-09T14:59:33-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "590720d",
 "date": "2026-12-09T14:59:32-05:00",
 "msg": "THE TAPE is here: the whole archive laid end to end in time like a chart recorder, with real waveforms, folded gaps, year and month ticks, channels for voice, singing, piano, guitar, drums and room sound, and a playhead you drag to scrub. Filters gray out what they hide and playback skips it"
@@ -988,15 +998,5 @@
 "sha": "eb71aa4",
 "date": "2026-09-26T22:14:52-04:00",
 "msg": "Fix songs stuck on Waiting (missing audio, watchdog, never-stuck queue), iPhone-safe photo adding, service worker skips portfolio/gallery/json, denser phone layout"
-},
-{
-"sha": "07125f9",
-"date": "2026-09-26T22:14:30-04:00",
-"msg": "Name: Luke Andrew motherfucking Kelly everywhere"
-},
-{
-"sha": "d78b747",
-"date": "2026-09-26T22:13:24-04:00",
-"msg": "Name: Luke Andrew fvckin’ Kelly everywhere"
 }
 ]
