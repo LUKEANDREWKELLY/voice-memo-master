@@ -1,0 +1,1 @@
+{"id":"5e0f2858b98e4f1cbe5b","lang":"en","model":"whisper-small","speech":true,"words":7,"text":"Alright The ocean the ocean I was","segs":[{"s":32.7,"e":34.1,"t":"Alright","w":[[32.68,1.4,"Alright"]]},{"s":51.8,"e":120.4,"t":"The ocean the ocean I was","w":[[51.84,0.18,"The"],[84.76,4.86,"ocean"],[101.44,0.64,"the"],[118.45,0.84,"ocean"],[119.29,0.78,"I"],[120.07,0.34,"was"]]}]}
