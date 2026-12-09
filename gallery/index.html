@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091603">
+<link rel="stylesheet" href="../aa.css?v=202612091611">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -64,11 +64,11 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091603"></script>
-<script src="../aa-room.js?v=202612091603"></script>
-<script src="../aa-tape.js?v=202612091603"></script>
-<script src="../aa-tx.js?v=202612091603"></script>
-<script src="../aa-text.js?v=202612091603"></script>
+<script src="../aa-player.js?v=202612091611"></script>
+<script src="../aa-room.js?v=202612091611"></script>
+<script src="../aa-tape.js?v=202612091611"></script>
+<script src="../aa-tx.js?v=202612091611"></script>
+<script src="../aa-text.js?v=202612091611"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -188,7 +188,14 @@ function render(){
 }
 function drawRows(force){
   const r = listEl.getBoundingClientRect(), top = -r.top, n = shown.length;
-  const s = Math.max(0, Math.floor(top / rowH) - 10), e = Math.min(n, Math.ceil((top + innerHeight) / rowH) + 10);
+  const vh = innerHeight;
+  // the visible window is the part of the list inside the viewport; if the list starts below the fold (tall archive room), keep the first screenful drawn so it is there when you scroll to it
+  const a = Math.max(0, top), b = Math.min(n * rowH, top + vh);
+  let s, e;
+  if (b > a){ s = Math.floor(a / rowH); e = Math.ceil(b / rowH); }
+  else if (r.bottom <= 0){ e = n; s = Math.max(0, n - Math.ceil(vh / rowH)); }
+  else { s = 0; e = Math.ceil(vh / rowH); }
+  s = Math.max(0, s - 10); e = Math.min(n, e + 10);
   if (!force && s === vS && e === vE) return; vS = s; vE = e;
   const pk = P.currentKey, paused = P.paused, wide = rowH === 24, vmode = AA.voiceMode(); let h = '';
   for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
@@ -212,8 +219,10 @@ function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H =
   const at = P.currentKey === s.id && player.duration ? (P.isRev() ? 1 - P.frac() : P.frac()) : -1;
   for (let i = 0; i < n; i++){ const h = Math.max(1, (pk[i] / 99) * (H - 2)); c.fillStyle = at >= 0 && (i + .5) / n <= at ? WC.play : at >= 0 ? WC.off : WC.on; c.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h); } }
 (function loop(){ if (P.currentKey && !player.paused){ const c = listEl.querySelector('.row.on canvas'), x = byId.get(P.currentKey); if (c && x) wave(c, x); } requestAnimationFrame(loop); })();
-let sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
+let listRaf = 0, sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { if (rowHeight() !== rowH) render(); else drawRows(true); });
+if (window.ResizeObserver){ const ro = new ResizeObserver(() => { if (!listRaf) listRaf = requestAnimationFrame(() => { listRaf = 0; drawRows(false); }); }); ro.observe(document.body); }
+
 listEl.addEventListener('click', e => { const el = e.target.closest('[data-a]'), row = e.target.closest('.row'); if (!el || !row) return; const s = byId.get(row.dataset.id); if (!s) return;
   if (el.dataset.a === 'note'){ e.stopPropagation(); const n = AT.notesFor(s.id)[0]; if (n){ AT.openKey(n.k); setTerm('text'); } return; }
   if (el.dataset.a === 'tx'){ e.stopPropagation(); if (P.currentKey !== s.id){ tapeMode = false; P.play(s, shown); } DK.hide(); setTimeout(() => syncDock(true, true), 50); return; }
@@ -256,7 +265,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091603.';
+$('#build').textContent = 'Build 202612091611.';
 })();
 </script>
 </body>

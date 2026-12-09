@@ -754,7 +754,14 @@ function stateCell(m){
 function tagCells(m){ const t = []; { const x = txCache.get(m.id); if (x && x.speech) t.push('<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>'); } if (m.cls){ t.push(`<span class="tg k">${m.cls.kind}</span>`); for (const g of m.cls.tags) t.push(`<span class="tg">${g}</span>`); } if ((m.lyrics || '').trim()) t.push('<span class="tg">✎ notes</span>'); if (m.votes) t.push(`<span class="tg">▲${m.votes}</span>`); if (whichOf(m) === 'orig' && m.state === 'done') t.push('<span class="tg">raw</span>'); return t.join(''); }
 function drawRows(force){
   const r = listEl.getBoundingClientRect(), top = -r.top, vh = innerHeight, n = shown.length;
-  const s = Math.max(0, Math.floor(top / rowH) - 10), e = Math.min(n, Math.ceil((top + vh) / rowH) + 10);
+
+  // the visible window is the part of the list inside the viewport; if the list starts below the fold (tall archive room), keep the first screenful drawn so it is there when you scroll to it
+  const a = Math.max(0, top), b = Math.min(n * rowH, top + vh);
+  let s, e;
+  if (b > a){ s = Math.floor(a / rowH); e = Math.ceil(b / rowH); }
+  else if (r.bottom <= 0){ e = n; s = Math.max(0, n - Math.ceil(vh / rowH)); }
+  else { s = 0; e = Math.ceil(vh / rowH); }
+  s = Math.max(0, s - 10); e = Math.min(n, e + 10);
   if (!force && s === vS && e === vE) return; vS = s; vE = e;
   const pk = P.currentKey, paused = P.paused, wide = rowH === ROW_WIDE; let h = '';
   for (let i = s; i < e; i++){ const m = shown[i], on = m.id === pk, ok = m.state !== 'error', pub = pubMap[m.id], rd = recDate(m), len = lenOf(m), bi = bk.map[m.id];
@@ -771,9 +778,11 @@ function drawRows(force){
   listEl.innerHTML = h;
   if (wide) for (const c of listEl.querySelectorAll('canvas.r-w')){ const m = memoById.get(c.closest('.row').dataset.id); if (m) drawWave(c, m); }
 }
-let scrollRaf = 0;
+let listRaf = 0, scrollRaf = 0;
 window.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { const h = rowHeight(); if (h !== rowH) render(); else drawRows(true); });
+if (window.ResizeObserver){ const ro = new ResizeObserver(() => { if (!listRaf) listRaf = requestAnimationFrame(() => { listRaf = 0; drawRows(false); }); }); ro.observe(document.body); }
+
 listEl.addEventListener('click', e => { const el = e.target.closest('[data-a]'), row = e.target.closest('.row'); if (!el || !row) return; const m = memoById.get(row.dataset.id); if (!m) return;
   const a = el.dataset.a;
   if (a === 'tx'){ if (P.currentKey !== m.id){ tapeMode = false; P.play(m, shown); } DK.hide(); setTimeout(() => syncDock(true, true), 60); return; }
@@ -1071,7 +1080,7 @@ async function runTags(){
 document.addEventListener('click', e => { if (e.target.closest('#tagBtn')){ if (tagState.on){ tagState.on = false; tagUi(); } else runTags(); } });
 
 /* ---------- transcripts on this device (off until you turn them on; Whisper runs in a worker) ---------- */
-const TXDB = 'aa-tx', BUILD_V = '202612091603';
+const TXDB = 'aa-tx', BUILD_V = '202612091611';
 let txDb = null, txRun = null, txState = {done: 0, total: 0, on: false, load: ''}; const txCache = new Map();
 const txOpen = () => txDb || (txDb = new Promise((res, rej) => { const r = indexedDB.open(TXDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function txGetAll(){ const d = await txOpen(); return new Promise(res => { const out = new Map(), c = d.transaction('t').objectStore('t').openCursor(); c.onsuccess = () => { const cu = c.result; if (cu){ out.set(cu.key, cu.value); cu.continue(); } else res(out); }; c.onerror = () => res(out); }); }
