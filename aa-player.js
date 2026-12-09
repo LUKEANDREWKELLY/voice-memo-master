@@ -244,7 +244,7 @@ function create(opt){
     unlock(); graph();
     if (from) lastList = from;
     if (cur && key(cur) === key(t)){ if (at != null && isFinite(audio.duration)){ try { audio.currentTime = clamp(at, 0, audio.duration - 0.05); } catch(e){} if (audio.paused) audio.play().catch(() => {}); posState(); return; } if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
-    const myTok = ++tok; cur = t; curKey = key(t); pass = 0; an = null; ending = false;
+    const myTok = ++tok; cur = t; curKey = key(t); pass = 0; an = null; ending = false; loading = myTok;
     roll = S.dice ? {loud: pick(-3, 6), warmth: pick(-4, 4), sparkle: pick(-4, 4), tape: Math.random() < 0.5, phone: Math.random() < 0.25} : null;
     if (!audio.paused) audio.pause();
     changed(); meta();
@@ -265,8 +265,9 @@ function create(opt){
     await new Promise(r => { if (audio.readyState >= 1) r(); else { audio.addEventListener('loadedmetadata', r, {once:true}); setTimeout(r, 6000); } });
     if (myTok !== tok) return;
     if (at != null && isFinite(audio.duration)){ seg = segment(audio.duration); try { audio.currentTime = clamp(srcRev ? audio.duration - at : at, 0, audio.duration - 0.05); } catch(e){} } else seekStart(); applyRate();
-    await audio.play().catch(() => {}); changed(); meta();
+    if (loading === myTok) loading = 0; await audio.play().catch(() => {}); changed(); meta();
   }
+  let loading = 0;
   const pick = (lo, hi) => { const v = []; for (let x = lo * 2; x <= hi * 2; x++) if (x) v.push(x / 2); return v[Math.floor(Math.random() * v.length)]; };
   function list(){ const l = opt.getList ? opt.getList() : []; return l.length ? l : lastList; }
   function ordered(l){
@@ -459,7 +460,10 @@ function create(opt){
     play, toggle, next, prev, stop, forget, settings: S, change,
     get current(){ return cur; }, get currentKey(){ return curKey; }, get paused(){ return audio.paused; },
     refreshSound: applySound, refreshTitle: changed, analysis: () => an, frac: () => (cur && audio.duration ? audio.currentTime / audio.duration : 0),
-    isRev: () => srcRev, ensure: graph, say
+    isRev: () => srcRev, ensure: graph, say,
+    // position inside the recording in seconds (same either direction), and jumping to one
+    posSec: () => { const d = audio.duration; if (!curKey || !isFinite(d)) return null; return srcRev ? d - audio.currentTime : audio.currentTime; },
+    seekSec: t => { const d = audio.duration; if (!curKey || loading || !isFinite(d)) return false; try { audio.currentTime = Math.max(0, Math.min(d - 0.05, srcRev ? d - t : t)); } catch(e){ return false; } if (audio.paused) audio.play().catch(() => {}); return true; }
   };
 }
 

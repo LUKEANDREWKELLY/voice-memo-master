@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091503">
+<link rel="stylesheet" href="../aa.css?v=202612091508">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -62,9 +62,10 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091503"></script>
-<script src="../aa-room.js?v=202612091503"></script>
-<script src="../aa-tape.js?v=202612091503"></script>
+<script src="../aa-player.js?v=202612091508"></script>
+<script src="../aa-room.js?v=202612091508"></script>
+<script src="../aa-tape.js?v=202612091508"></script>
+<script src="../aa-tx.js?v=202612091508"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -100,7 +101,7 @@ const P = AA.create({
   resolve: async s => ({url: srcOf(s), tag: s.hash || s.sha || String(s.bytes || ''), hints: {lufs: lufsOf(s), h: 0, t: 0, d: s.duration, peaks: s.peaks}}),
   meta: s => ({title: dn(s), artist: artist || 'AUDIO ARCHIVER', album: 'Public archive'}),
   idle: () => songs.length ? `${songs.length.toLocaleString()} songs. Press play.` : 'Loading…',
-  onChange: () => { if (ready){ drawRows(true); drawX(); } }, onResize: () => { if (ready) drawRows(true); },
+  onChange: () => { if (ready){ drawRows(true); drawX(); syncDock(false); } }, onResize: () => { if (ready) drawRows(true); },
   reveal: s => reveal(s), toast,
   extras(el){ el.innerHTML = '<button class="g-sh" aria-label="Share this song" title="Share">↗</button><a class="aa-b g-dl" style="border:none;border-left:1px solid var(--line);color:inherit;text-decoration:none" aria-label="Download this song" title="Download">⤓</a>';
     el.querySelector('.g-sh').addEventListener('click', () => P.current && share(P.current)); }
@@ -110,7 +111,7 @@ TP = AATAPE.create({host: $('#tape'),
   onSeek: (it, off, play) => { const x = byId.get(it.key) || songs.find(z => z.id === it.key); if (!x) return; tapeMode = true; if (play || !player.paused) P.play(x, chrono.filter(z => z._tp.pass), off); },
   onScrub: it => { if (it) scrubRow(it.key); },
   now: () => P.currentKey ? {key: P.currentKey, frac: P.isRev() ? 1 - P.frac() : P.frac()} : null,
-  hits: () => null });
+  hits: () => hitMap });
 let scrubT = 0; function scrubRow(id){ const now = performance.now(); if (now - scrubT < 120) return; scrubT = now; const i = shown.findIndex(x => x.id === id); if (i < 0) return;
   const hdr = document.querySelector('.top').offsetHeight, y = listEl.getBoundingClientRect().top + scrollY + i * rowH - hdr - 40; window.scrollTo({top: Math.max(0, y)}); setTimeout(() => { drawRows(true); const r = document.getElementById('s-' + id); if (r) r.classList.add('flash'); }, 30); }
 fetch('peaks.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(async ix => { if (!ix) return; const b = await (await fetch('peaks.bin', {cache: 'no-cache'})).arrayBuffer(); const u8 = new Uint8Array(b);
@@ -119,9 +120,21 @@ function drawX(){ const c = P.current, a = document.querySelector('.g-dl'); if (
 const pad2 = n => String(n).padStart(2, '0'), isoDay = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }, hhmm = t => { if (!t) return ''; const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
 const rowHeight = () => matchMedia('(min-width:761px)').matches ? 24 : 40;
+// transcripts (made on the box by the archive's whisper pass; any missing file just means no transcript)
+const TX = AATX.loader('tx-index.json'); let hitMap = null, txAll = false;
+const DK = AATX.dock({ now: () => P.currentKey ? {key: P.currentKey, t: P.posSec()} : null,
+  onSeek: (k, t) => { if (P.currentKey === k && P.seekSec(t)) return; const s = byId.get(k); if (s){ tapeMode = false; P.play(s, shown, t); } },
+  follow: () => syncDock(true) });
+function syncDock(force, open){ const k = P.currentKey; if (!k || (DK.closed() && !force)) return; if (k === DK.key() && !force) return;
+  if (!TX.has(k)){ if (!force) DK.hide(); return; } const s = byId.get(k); DK.show(k, s ? dn(s) : '', TX.peek(k) || false, {open}); DK.setQuery($('#q').value.trim());
+  TX.get(k).then(t => { if (P.currentKey === k && DK.key() === k) DK.show(k, s ? dn(s) : '', t, {open}); }); }
+TX.index().then(ix => { if (ix.size && songs.length){ songs.forEach(x => x._s = null); render(); } });
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
-  shown = songs.filter(s => AAROOM.pass(F, s._it) && (!q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s)).toLowerCase())).includes(q))).sort(SORTS[sortMode] || SORTS.new);
+  if (q.length >= 3 && !txAll && TX.count()){ txAll = true; TX.loadAll((d, n) => { $('#count').textContent = `searching transcripts ${d}/${n}`; }).then(() => { songs.forEach(x => x._s = null); render(); }); }
+  shown = songs.filter(s => AAROOM.pass(F, s._it) && (!q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s) + ' ' + AATX.textOf(TX.peek(s.id))).toLowerCase())).includes(q))).sort(SORTS[sortMode] || SORTS.new);
+  hitMap = null; if (q.length >= 2 && TX.ready()){ hitMap = new Map(); for (const x of shown){ const h = AATX.find(TX.peek(x.id), q); if (h.length) hitMap.set(x.id, h); } }
+  DK.setQuery(q);
   drawRoom(); feedTape();
   rowH = rowHeight(); listEl.style.height = shown.length * rowH + 'px';
   $('#count').textContent = songs.length ? `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}` : '';
@@ -135,9 +148,9 @@ function drawRows(force){
   for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
     h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
       + `<span class="c-n">${i + 1}</span><span class="c-p"><button data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button></span>`
-      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
+      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
       + `<span class="c-d">${isoDay(t)}</span><span class="c-tm">${hhmm(t)}</span><span class="c-l">${x.duration ? fmt(x.duration) : ''}</span>`
-      + `<span class="c-g">${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
+      + `<span class="c-g">${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
       + `<span class="c-w">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}</span>`
       + `<span class="c-x"><button data-a="share" aria-label="Share ${escH(x.title)}" title="Share">↗</button></span><span class="c-x"><a href="${escH(srcOf(x))}" download="${escH(dlName(x))}" aria-label="Download ${escH(x.title)}" title="Download">⤓</a></span></div>`; }
   listEl.innerHTML = h;
@@ -156,6 +169,7 @@ function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H =
 let sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { if (rowHeight() !== rowH) render(); else drawRows(true); });
 listEl.addEventListener('click', e => { const el = e.target.closest('[data-a]'), row = e.target.closest('.row'); if (!el || !row) return; const s = byId.get(row.dataset.id); if (!s) return;
+  if (el.dataset.a === 'tx'){ e.stopPropagation(); if (P.currentKey !== s.id){ tapeMode = false; P.play(s, shown); } DK.hide(); setTimeout(() => syncDock(true, true), 50); return; }
   if (el.dataset.a === 'play'){ tapeMode = false; P.play(s, shown); } else if (el.dataset.a === 'share') share(s); });
 function reveal(s){ let i = shown.indexOf(s); if (i < 0){ $('#q').value = ''; render(); i = shown.indexOf(s); } if (i < 0) return;
   const hdr = document.querySelector('.top').offsetHeight; window.scrollTo({top: Math.max(0, listEl.getBoundingClientRect().top + scrollY + i * rowH - hdr - (innerHeight - hdr) / 2 + rowH), behavior: 'smooth'});
@@ -194,7 +208,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091503.';
+$('#build').textContent = 'Build 202612091508.';
 })();
 </script>
 </body>
