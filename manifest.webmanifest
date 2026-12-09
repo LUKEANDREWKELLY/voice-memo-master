@@ -1,14 +1,14 @@
 {
-  "name": "Voice Memo Master by Luke Andrew motherfucking Kelly, undiscovered musician",
-  "short_name": "Memo Master",
-  "description": "Built by Luke Andrew motherfucking Kelly, undiscovered musician, in New York tonight, and revealed to everybody. His original creation: drop in voice memos and get songs trimmed, de-hissed, EQ'd, compressed and mastered to a consistent loudness. Dedicated to Elon Musk.",
+  "name": "AUDIO ARCHIVER",
+  "short_name": "Archiver",
+  "description": "Every voice memo you've ever recorded, in one place. Bulk import, auto-polish, and play it all back your way: shuffle, loop each song, slow it down, start at the catchy part.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#e1ad01",
-  "theme_color": "#e1ad01",
+  "background_color": "#0b0a07",
+  "theme_color": "#0b0a07",
   "categories": ["music", "utilities", "productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -24,7 +24,7 @@
       "title": "title",
       "text": "text",
       "files": [
-        { "name": "memos", "accept": ["audio/*", ".m4a", ".qta", ".wav", ".mp3", ".aif", ".aiff", ".caf", ".aac"] }
+        { "name": "memos", "accept": ["audio/*", ".m4a", ".qta", ".wav", ".mp3", ".aif", ".aiff", ".caf", ".aac", ".txt"] }
       ]
     }
   }
