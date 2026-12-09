@@ -1,5 +1,25 @@
 [
 {
+"sha": "b475206",
+"date": "2026-12-09T17:31:15-05:00",
+"msg": "Peeling the vocals off 30 more songs"
+},
+{
+"sha": "0fa3169",
+"date": "2026-12-09T17:29:29-05:00",
+"msg": "Writing down the words: 601 of 824 songs transcribed so far (275 with words in them)"
+},
+{
+"sha": "eb36207",
+"date": "2026-12-09T16:48:35-05:00",
+"msg": "Writing down the words: 500 of 824 songs transcribed so far (235 with words in them)"
+},
+{
+"sha": "dbbcba3",
+"date": "2026-12-09T16:41:26-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "cb2eec4",
 "date": "2026-12-09T16:41:22-05:00",
 "msg": "Peeling the vocals off 30 more songs"
@@ -977,26 +997,6 @@
 {
 "sha": "e8269a3",
 "date": "2026-09-26T22:39:28-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "56dfea4",
-"date": "2026-09-26T22:39:27-04:00",
-"msg": "Logo glow-up: 'Built by' stands on its own and Human Tradition gets its own black box with a red drop shadow"
-},
-{
-"sha": "8965963",
-"date": "2026-09-26T22:37:38-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "8fb5263",
-"date": "2026-09-26T22:37:37-04:00",
-"msg": "Résumé is back up top in the sidebar and opens by itself, plus a red Delete broken songs button that clears every song that wouldn't load in one tap"
-},
-{
-"sha": "30be651",
-"date": "2026-09-26T22:34:55-04:00",
 "msg": "Build log data"
 }
 ]
