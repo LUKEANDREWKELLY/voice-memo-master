@@ -634,7 +634,7 @@ function drawSubbar(q){
     parts.push(`<span class="lbl">♫ ${escH(pl.name)}</span>`, btn('Add all favorites', 'plfav', '', !favs.length), btn('Rename', 'plren'), btn('Delete playlist', 'pldel', 'danger'));
     if (!pl.ids.some(id => memoById.has(id))) parts.push(`<span class="hint">Add songs from a song's panel (tap its name).</span>`);
   } else if (!q && bk.active === 'notes'){
-    parts.push(`<span class="lbl">✎ Notes</span>`, btn('+ New note', 'newnote'), `<span class="hint">Freestanding notes and lyric files. Notes named like a memo attach to it automatically.</span>`);
+    parts.push(`<span class="lbl">✎ Notes</span>`, btn('+ New note', 'newnote'), btn('Attach likely matches', 'notematch', '', !notes.length), `<span class="hint">Freestanding notes and lyric files. Notes named like a memo attach to it automatically.</span>`);
   }
   bar.innerHTML = parts.join('');
 }
@@ -650,7 +650,8 @@ $('#subbar').addEventListener('click', e => { const b = e.target.closest('button
   else if (s === 'plfav' && pl){ const n = addToPl(pl, favs); toast(n ? `Added ${n} favorite${n > 1 ? 's' : ''} to ${pl.name}.` : `All your favorites are already in ${pl.name}.`); render(); }
   else if (s === 'plren' && pl){ const v = (prompt('Rename this playlist:', pl.name) || '').trim(); if (v){ pl.name = v.slice(0, 40); savePl(); render(); } }
   else if (s === 'pldel' && pl){ if (!confirm(`Delete the playlist “${pl.name}”? The songs themselves stay.`)) return; pls = pls.filter(x => x !== pl); savePl(); goView('all'); }
-  else if (s === 'newnote') openNote(null); });
+  else if (s === 'newnote') openNote(null);
+  else if (s === 'notematch'){ (async () => { let k = 0; for (const n of notes.slice()){ const g = noteMatch(n); if (g && g.score >= 2.5){ await attachNote(n, g.m); k++; } } toast(k ? `Attached ${k} note${k > 1 ? 's' : ''} to the memos they match. Notes stay private on this device.` : 'No confident matches. Open a note to pick its memo by hand.'); render(); })(); } });
 
 /* ---------- dice: a random sound for one song, as a live preview only (saved song stays put until Keep it) ---------- */
 const pickStep = (lo, hi, step=0.5) => { const v = []; for (let x=Math.round(lo/step); x<=Math.round(hi/step); x++) if (x) v.push(x*step); return v[Math.floor(Math.random()*v.length)]; };
@@ -898,15 +899,30 @@ function ndb(){ return ndbp || (ndbp = new Promise((res, rej) => { const r = ind
 async function ntx(mode, fn){ const d = await ndb(); return new Promise((res, rej) => { const t = d.transaction('notes', mode), s = t.objectStore('notes'), out = fn(s); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); }
 const notePut = n => ntx('readwrite', s => s.put(n)).catch(() => {}), noteDel = id => ntx('readwrite', s => s.delete(id)).catch(() => {});
 async function loadNotes(){ try { notes = (await ntx('readonly', s => s.getAll())) || []; } catch(e){ notes = []; } }
+/* notes ↔ memos: plain text from .txt/.md/.html (Notes exports too), and a best-guess memo for each note */
+function noteText(raw, name){ let t = String(raw || '');
+  if (/\.html?$/i.test(name || '') || /^\s*<(!doctype|html|div|p|body)/i.test(t)){ try { const d = new DOMParser().parseFromString(t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n'), 'text/html'); t = d.body ? d.body.textContent : t; } catch(e){} }
+  return t.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); }
+const nWords = t => new Set(String(t || '').toLowerCase().match(/[a-z\u00c0-\u024f']{4,}/g) || []);
+function noteDate(n){ const a = AA.nameDate(n.title || ''); if (a) return a; const m = String(n.text || '').slice(0, 200).match(/\b(20\d\d|19\d\d)[-\/.](\d{1,2})[-\/.](\d{1,2})\b/); if (m){ const d = new Date(+m[1], +m[2] - 1, +m[3], 12).getTime(); if (d) return d; } return n.fileDate || 0; }
+function noteMatch(n){ const nt = (n.title || '').toLowerCase().trim(), nd = noteDate(n), nw = nWords(n.text); let best = null;
+  for (const m of memos){ let sc = 0; const why = [];
+    const a = m.name.toLowerCase(), c = AA.cleanName(m.name).replace(/-/g, ' '), ntc = AA.cleanName(n.title || '').replace(/-/g, ' ');
+    if (nt && (nt === a || (ntc.length > 3 && (ntc === c || c.includes(ntc) || ntc.includes(c) && c.length > 3)))){ sc += 3; why.push('same name'); }
+    const rd = recDate(m); if (nd && rd){ const h = Math.abs(rd - nd) / 3.6e6; if (h < 0.5){ sc += 2.6; why.push('written within 30 minutes of it'); } else if (h < 3){ sc += 2 * (1 - h / 3); why.push(h < 1 ? 'same hour' : 'same afternoon'); } else if (h < 36){ sc += 0.5; why.push('same day'); } }
+    const tx = txText(m); if (tx && nw.size){ const tw = nWords(tx); let k = 0; for (const w of nw) if (tw.has(w)) k++; const ov = k / Math.max(1, Math.min(nw.size, tw.size)); if (k >= 5 && ov >= .2){ sc += 3 * ov; why.push(Math.round(ov * 100) + '% of words heard in it'); } }
+    if (sc > 0.9 && (!best || sc > best.score)) best = {m, score: Math.round(sc * 10) / 10, why: why.join(', ')}; }
+  return best; }
+async function attachNote(n, m){ m.lyrics = ((m.lyrics || '').trim() ? m.lyrics.trim() + '\n\n' : '') + (n.text || ''); m._s = null; await putMemo(strip(m)); await noteDel(n.id); notes = notes.filter(x => x !== n); }
 function drawNotes(){
   const q = searchQ(), list = notes.filter(n => !q || (n.title + ' ' + n.text).toLowerCase().includes(q)).sort((a, b) => (b.edited || b.added) - (a.edited || a.added));
-  $('#notes').innerHTML = list.length ? list.map(n => `<button class="note" data-id="${escH(n.id)}"><b>${escH(n.title || 'Untitled note')}</b><span>${escH((n.text || '').slice(0, 300))}</span></button>`).join('')
+  $('#notes').innerHTML = list.length ? list.map(n => { const g = noteMatch(n); return `<button class="note" data-id="${escH(n.id)}"><b>${escH(n.title || 'Untitled note')}</b>${n.fileDate || noteDate(n) ? `<i class="n-d">${escH(AA.bookDate(noteDate(n)))}</i>` : ''}<span>${escH((n.text || '').slice(0, 300))}</span>${g ? `<em class="n-m">→ probably “${escH(dn(g.m))}” · ${escH(g.why)}</em>` : ''}</button>`; }).join('')
     : '<p class="fine" style="padding:8px">No notes yet. Import .txt lyric files with your memos, or tap + New note.</p>';
 }
 $('#notes').addEventListener('click', e => { const b = e.target.closest('.note'); if (b) openNote(notes.find(n => n.id === b.dataset.id)); });
 function openNote(n){
   if (!n){ n = {id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: 'New note', text: '', added: Date.now()}; notes.push(n); notePut(n); }
-  noteCur = n; $('#noteTitle').value = n.title; $('#noteText').value = n.text || ''; $('#noteTo').value = '';
+  noteCur = n; $('#noteTitle').value = n.title; $('#noteText').value = n.text || ''; { const g = noteMatch(n); $('#noteTo').value = g ? g.m.name : ''; $('#noteTo').title = g ? 'Best guess: ' + g.why : ''; }
   $('#noteSongs').innerHTML = memos.slice(0, 3000).map(m => `<option value="${escH(m.name)}"></option>`).join('');
   $('#noteSheet').hidden = false; document.body.style.overflow = 'hidden'; $('#noteText').focus();
 }
@@ -1055,7 +1071,7 @@ async function runTags(){
 document.addEventListener('click', e => { if (e.target.closest('#tagBtn')){ if (tagState.on){ tagState.on = false; tagUi(); } else runTags(); } });
 
 /* ---------- transcripts on this device (off until you turn them on; Whisper runs in a worker) ---------- */
-const TXDB = 'aa-tx', BUILD_V = '202612091520';
+const TXDB = 'aa-tx', BUILD_V = '202612091526';
 let txDb = null, txRun = null, txState = {done: 0, total: 0, on: false, load: ''}; const txCache = new Map();
 const txOpen = () => txDb || (txDb = new Promise((res, rej) => { const r = indexedDB.open(TXDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function txGetAll(){ const d = await txOpen(); return new Promise(res => { const out = new Map(), c = d.transaction('t').objectStore('t').openCursor(); c.onsuccess = () => { const cu = c.result; if (cu){ out.set(cu.key, cu.value); cu.continue(); } else res(out); }; c.onerror = () => res(out); }); }
@@ -1203,7 +1219,7 @@ async function fingerprint(ab){
     for (let i=0;i<u.length;i+=step){ h ^= u[i]; h = Math.imul(h, 16777619) >>> 0; } return 'f'+u.length+'-'+h; }
 }
 const AUDIO_EXT = /\.(m4a|qta|wav|mp3|aif|aiff|aifc|caf|aac|mp4|mov|ogg|oga|opus|flac|webm|3gp|amr|wma)$/i;
-const NOTE_EXT = /\.(txt|text|md|markdown|lrc)$/i;
+const NOTE_EXT = /\.(txt|text|md|markdown|lrc|html?)$/i;
 const isNoteFile = f => !!f && (NOTE_EXT.test(f.name || '') || (f.type === 'text/plain' && !AUDIO_EXT.test(f.name || ''))) && f.size < 2e6;
 const isAudioFile = f => !!f && !isNoteFile(f) && (/^(audio\/|video\/(mp4|quicktime))/.test(f.type || '') || AUDIO_EXT.test(f.name || '') || (!f.type && !/\./.test(f.name || '') && f.size > 0));
 let imp = null;   // {total, done} while importing
@@ -1247,10 +1263,10 @@ async function addFiles(files){
   let attached = 0, freeNotes = 0;
   if (noteFiles.length){
     const byBase = new Map(); for (const m of memos){ byBase.set(baseName(m.srcName || '').toLowerCase(), m); if (!byBase.has(m.name.toLowerCase())) byBase.set(m.name.toLowerCase(), m); }
-    for (const f of noteFiles){ imp.done++; let text = ''; try { text = (await f.text()).replace(/\r\n?/g, '\n').trim(); } catch(e){ unreadable++; continue; } if (!text) continue;
+    for (const f of noteFiles){ imp.done++; let text = ''; try { text = noteText(await f.text(), f.name); } catch(e){ unreadable++; continue; } if (!text) continue;
       const b = baseName(f.name).toLowerCase(), m = byBase.get(b);
       if (m){ if (!(m.lyrics || '').includes(text)){ m.lyrics = ((m.lyrics || '').trim() ? m.lyrics.trim() + '\n\n' : '') + text; m._s = null; try { await putMemo(strip(m)); } catch(e){} } attached++; }
-      else { const n = {id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: baseName(f.name), text, added: Date.now(), srcName: f.name}; notes.push(n); await notePut(n); freeNotes++; } }
+      else { const n = {id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: baseName(f.name), text, added: Date.now(), srcName: f.name, fileDate: f.lastModified || 0}; notes.push(n); await notePut(n); freeNotes++; } }
   }
   imp = null;
   if (added){ syncBk(); bk.active = 'all'; saveBk(); sortMode = 'added'; $('#sort').value = 'added'; try { localStorage.setItem('lak-sort', sortMode); } catch(e){} if ($('#search').value) $('#search').value = ''; }

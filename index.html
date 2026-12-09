@@ -29,7 +29,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Archiver">
-<link rel="stylesheet" href="aa.css?v=202612091520">
+<link rel="stylesheet" href="aa.css?v=202612091526">
 <style>
 /* ---------- app shell ---------- */
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
@@ -155,7 +155,7 @@ body.editing{--rc:26px 28px minmax(140px,1fr) 158px 62px 44px 150px 74px 110px 3
     <a class="brand" href="./" aria-label="AUDIO ARCHIVER home">Audio<b>_</b>Archiver</a>
     <span class="sys" id="sys">booting<span class="cur"></span></span>
     <div class="acts">
-      <label class="imp" title="Import voice memos, songs and notes (pick as many as you want)">+ Import<input type="file" id="file" class="sr" multiple accept="audio/*,video/mp4,video/quicktime,.m4a,.qta,.wav,.mp3,.aif,.aiff,.caf,.aac,.ogg,.opus,.flac,.webm,.txt,.md,.lrc,text/plain"></label>
+      <label class="imp" title="Import voice memos, songs and notes (pick as many as you want)">+ Import<input type="file" id="file" class="sr" multiple accept="audio/*,video/mp4,video/quicktime,.m4a,.qta,.wav,.mp3,.aif,.aiff,.caf,.aac,.ogg,.opus,.flac,.webm,.txt,.md,.markdown,.lrc,.html,.htm,text/plain,text/html"></label>
       <label class="imp alt" id="folderBtn" hidden title="Import a whole folder (subfolders too)">Folder<input type="file" id="folder" class="sr" webkitdirectory multiple></label>
       <button id="themeBtn" class="thm" title="Color theme: Original, Paper, Terminal" aria-label="Color theme">◐</button>
       <button id="pubOpen" title="Put songs on your public archive page">Publish</button>
@@ -306,10 +306,10 @@ body.editing{--rc:26px 28px minmax(140px,1fr) 158px 62px 44px 150px 74px 110px 3
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="aa-player.js?v=202612091520" defer></script>
-<script src="aa-room.js?v=202612091520" defer></script>
-<script src="aa-tape.js?v=202612091520" defer></script>
-<script src="aa-tx.js?v=202612091520" defer></script>
-<script src="app.js?v=202612091520" defer></script>
+<script src="aa-player.js?v=202612091526" defer></script>
+<script src="aa-room.js?v=202612091526" defer></script>
+<script src="aa-tape.js?v=202612091526" defer></script>
+<script src="aa-tx.js?v=202612091526" defer></script>
+<script src="app.js?v=202612091526" defer></script>
 </body>
 </html>

@@ -344,31 +344,51 @@ function create(opt){
   </div>
   <div class="aa-strip"><div class="aa-vsw" role="radiogroup" aria-label="Voice">${VOICE_MODES.map(([v, l, h]) => `<button data-voice="${v}" role="radio" title="${h}">${l}</button>`).join('')}</div><div class="aa-presets" role="group" aria-label="Quick presets"></div><div class="aa-sum" aria-live="polite"></div></div>
   <div class="aa-rack" id="aaRack" hidden>
-    <div class="aa-c"><div class="aa-ch">Speed<output data-o="speed"></output></div><div class="aa-cb"><input type="range" data-k="speed" min="0.5" max="2" step="0.05" aria-label="Speed"></div></div>
-    <div class="aa-c"><div class="aa-ch">Speed mode</div><div class="aa-cb seg" role="group" aria-label="Speed changes"><button data-set="hold:1" title="Faster or slower, same key">Held</button><button data-set="hold:0" title="Like a tape machine: slower is deeper, faster is higher">Vari</button></div></div>
-    <div class="aa-c"><div class="aa-ch">Pitch<output data-o="pitch"></output></div><div class="aa-cb"><input type="range" data-k="pitch" min="-12" max="12" step="1" aria-label="Pitch in half steps"></div></div>
-    <div class="aa-c"><div class="aa-ch">Direction</div><div class="aa-cb seg"><button data-tog="rev" title="Play every song backwards">Reverse</button></div></div>
-    <div class="aa-c s2"><div class="aa-ch">Loop each song</div><div class="aa-cb seg" role="group" aria-label="Loop">
-      <button data-set="loop:off">Off</button><button data-set="loop:n,loopN:2">2×</button><button data-set="loop:n,loopN:3">3×</button><button data-set="loop:n,loopN:5">5×</button><button data-set="loop:song" title="Repeat the same song until you hit next">∞</button></div></div>
-    <div class="aa-c"><div class="aa-ch">Order</div><div class="aa-cb seg" role="group" aria-label="Order"><button data-set="shuffle:0">In order</button><button data-set="shuffle:1">Shuffle</button></div></div>
-    <div class="aa-c s2"><div class="aa-ch">Start each song at</div><div class="aa-cb seg" role="group" aria-label="Start point">
-      <button data-set="start:begin">Start</button><button data-set="start:middle">Middle</button><button data-set="start:random" title="A random spot, different every time">Random</button><button data-set="start:catchy" title="The loudest, busiest stretch of the song">Catchy</button></div></div>
-    <div class="aa-c"><div class="aa-ch">Silence</div><div class="aa-cb seg"><button data-tog="trim" title="Skip the silence and handling noise at the start and end">Trim</button></div></div>
-    <div class="aa-c"><div class="aa-ch">Loud<output data-o="loud"></output></div><div class="aa-cb"><input type="range" data-k="loud" min="-24" max="18" step="0.5" aria-label="Loud"></div></div>
-    <div class="aa-c"><div class="aa-ch">Warmth<output data-o="warmth"></output></div><div class="aa-cb"><input type="range" data-k="warmth" min="-9" max="9" step="0.5" aria-label="Warmth"></div></div>
-    <div class="aa-c"><div class="aa-ch">Sparkle<output data-o="sparkle"></output></div><div class="aa-cb"><input type="range" data-k="sparkle" min="-9" max="9" step="0.5" aria-label="Sparkle"></div></div>
-    <div class="aa-c"><div class="aa-ch">Level</div><div class="aa-cb seg"><button data-tog="norm" title="Every song plays equally loud, however it was recorded">Even</button></div></div>
-    <div class="aa-c"><div class="aa-ch">Color</div><div class="aa-cb seg"><button data-tog="tape" title="Worn old cassette: boxy, fuzzy, wobbly, hissy">Tape</button><button data-tog="phone" title="Clear and punchy on phone speakers">Phone</button></div></div>
-    <div class="aa-c"><div class="aa-ch">Random</div><div class="aa-cb seg"><button data-tog="dice" title="A random sound for every song">Dice</button></div></div>
-    <div class="aa-c"><div class="aa-ch">All controls</div><div class="aa-cb seg"><button class="aa-reset" data-a="reset">Reset</button></div></div>
+    <section class="aa-g" data-g="sound" style="--gc:#8a0303"><button class="aa-gh" data-gt="sound" aria-expanded="true"><b>SOUND</b><span class="aa-gs"></span><i class="aa-gr" data-greset="sound" title="Reset sound" role="button">reset</i><i class="aa-gc"></i></button><div class="aa-gb">
+      <div class="aa-c" data-ck="speed"><div class="aa-ch">Speed<output data-o="speed"></output></div><div class="aa-cb"><input type="range" data-k="speed" min="0.5" max="2" step="0.05" aria-label="Speed"></div></div>
+      <div class="aa-c" data-ck="hold"><div class="aa-ch">Speed mode</div><div class="aa-cb seg" role="group" aria-label="Speed changes"><button data-set="hold:1" title="Faster or slower, same key">Held</button><button data-set="hold:0" title="Like a tape machine: slower is deeper, faster is higher">Vari</button></div></div>
+      <div class="aa-c" data-ck="pitch"><div class="aa-ch">Pitch<output data-o="pitch"></output></div><div class="aa-cb"><input type="range" data-k="pitch" min="-12" max="12" step="1" aria-label="Pitch in half steps"></div></div>
+      <div class="aa-c" data-ck="loud"><div class="aa-ch">Loud<output data-o="loud"></output></div><div class="aa-cb"><input type="range" data-k="loud" min="-24" max="18" step="0.5" aria-label="Loud"></div></div>
+      <div class="aa-c" data-ck="norm"><div class="aa-ch">Level</div><div class="aa-cb seg"><button data-tog="norm" title="Every song plays equally loud, however it was recorded">Even</button></div></div>
+    </div></section>
+    <section class="aa-g" data-g="time" style="--gc:#1d4e89"><button class="aa-gh" data-gt="time" aria-expanded="true"><b>TIME</b><span class="aa-gs"></span><i class="aa-gr" data-greset="time" title="Reset time" role="button">reset</i><i class="aa-gc"></i></button><div class="aa-gb">
+      <div class="aa-c s2" data-ck="start"><div class="aa-ch">Start each song at</div><div class="aa-cb seg" role="group" aria-label="Start point"><button data-set="start:begin">Start</button><button data-set="start:middle">Middle</button><button data-set="start:random" title="A random spot, different every time">Random</button><button data-set="start:catchy" title="The loudest, busiest stretch of the song">Catchy</button></div></div>
+      <div class="aa-c" data-ck="rev"><div class="aa-ch">Direction</div><div class="aa-cb seg"><button data-tog="rev" title="Play every song backwards">Reverse</button></div></div>
+      <div class="aa-c" data-ck="trim"><div class="aa-ch">Silence</div><div class="aa-cb seg"><button data-tog="trim" title="Skip the silence and handling noise at the start and end">Trim</button></div></div>
+    </div></section>
+    <section class="aa-g" data-g="queue" style="--gc:#2f6b2f"><button class="aa-gh" data-gt="queue" aria-expanded="true"><b>QUEUE</b><span class="aa-gs"></span><i class="aa-gr" data-greset="queue" title="Reset queue" role="button">reset</i><i class="aa-gc"></i></button><div class="aa-gb">
+      <div class="aa-c" data-ck="shuffle"><div class="aa-ch">Order</div><div class="aa-cb seg" role="group" aria-label="Order"><button data-set="shuffle:0">In order</button><button data-set="shuffle:1">Shuffle</button></div></div>
+      <div class="aa-c s2" data-ck="loop"><div class="aa-ch">Loop each song</div><div class="aa-cb seg" role="group" aria-label="Loop"><button data-set="loop:off">Off</button><button data-set="loop:n,loopN:2">2×</button><button data-set="loop:n,loopN:3">3×</button><button data-set="loop:n,loopN:5">5×</button><button data-set="loop:song" title="Repeat the same song until you hit next">∞</button></div></div>
+    </div></section>
+    <section class="aa-g" data-g="tone" style="--gc:#7a4b00"><button class="aa-gh" data-gt="tone" aria-expanded="true"><b>TONE</b><span class="aa-gs"></span><i class="aa-gr" data-greset="tone" title="Reset tone" role="button">reset</i><i class="aa-gc"></i></button><div class="aa-gb">
+      <div class="aa-c" data-ck="warmth"><div class="aa-ch">Warmth<output data-o="warmth"></output></div><div class="aa-cb"><input type="range" data-k="warmth" min="-9" max="9" step="0.5" aria-label="Warmth"></div></div>
+      <div class="aa-c" data-ck="sparkle"><div class="aa-ch">Sparkle<output data-o="sparkle"></output></div><div class="aa-cb"><input type="range" data-k="sparkle" min="-9" max="9" step="0.5" aria-label="Sparkle"></div></div>
+      <div class="aa-c" data-ck="tape,phone"><div class="aa-ch">Color</div><div class="aa-cb seg"><button data-tog="tape" title="Worn old cassette: boxy, fuzzy, wobbly, hissy">Tape</button><button data-tog="phone" title="Clear and punchy on phone speakers">Phone</button></div></div>
+      <div class="aa-c" data-ck="dice"><div class="aa-ch">Random</div><div class="aa-cb seg"><button data-tog="dice" title="A random sound for every song">Dice</button></div></div>
+      <div class="aa-c"><div class="aa-ch">Everything</div><div class="aa-cb seg"><button class="aa-reset" data-a="reset">Reset all</button></div></div>
+    </div></section>
   </div>`;
   const q = s => deck.querySelector(s), qa = s => deck.querySelectorAll(s);
+  // control groups: each folds to a one-line summary; on phones they act as an accordion
+  const GROUPS = {sound: ['speed','hold','pitch','loud','norm'], time: ['start','rev','trim'], queue: ['shuffle','loop','loopN'], tone: ['warmth','sparkle','tape','phone','dice']};
+  const GLS = 'aa_groups', narrow = () => matchMedia('(max-width:760px)').matches;
+  let gOpen = {}; try { gOpen = JSON.parse(localStorage.getItem(GLS) || '{}') || {}; } catch(e){}
+  const isOpen = g => g in gOpen ? !!gOpen[g] : !narrow();
+  function setG(g, o){ if (o && narrow()) for (const k in GROUPS) if (k !== g) gOpen[k] = false; gOpen[g] = o; try { localStorage.setItem(GLS, JSON.stringify(gOpen)); } catch(e){} drawG(); opt.onResize && opt.onResize(); }
+  function drawG(){ for (const el of qa('.aa-g')){ const o = isOpen(el.dataset.g); el.classList.toggle('shut', !o); el.querySelector('.aa-gh').setAttribute('aria-expanded', String(o)); } }
+  const changedK = k => k === 'loopN' ? S.loop === 'n' && S.loopN !== DEF.loopN : S[k] !== DEF[k];
+  function gSum(g){ const a = [];
+    if (g === 'sound'){ if (S.speed !== 1) a.push(S.speed.toFixed(2) + '× ' + (S.hold ? 'held' : 'vari')); if (S.pitch) a.push((S.pitch > 0 ? '+' : '−') + Math.abs(S.pitch) + ' st'); if (S.loud) a.push('loud ' + fmtDb(S.loud)); if (!S.norm) a.push('levels as recorded'); }
+    if (g === 'time'){ if (S.start !== 'begin') a.push('from ' + S.start); if (S.rev) a.push('reverse'); if (S.trim) a.push('trim'); }
+    if (g === 'queue'){ if (S.shuffle) a.push('shuffle'); if (S.loop === 'n') a.push('each ' + S.loopN + '×'); if (S.loop === 'song') a.push('repeat ∞'); }
+    if (g === 'tone'){ if (S.warmth) a.push('warmth ' + fmtDb(S.warmth)); if (S.sparkle) a.push('sparkle ' + fmtDb(S.sparkle)); if (S.tape) a.push('tape'); if (S.phone) a.push('phone'); if (S.dice) a.push('dice'); }
+    return a; }
   if (opt.extras) opt.extras(q('.aa-np-x'));
   const pre = q('.aa-presets');
   PRESETS.forEach(p => { const b = $c('button', 'aa-pre', p.label); b.dataset.p = p.id; b.title = p.hint; pre.appendChild(b); });
   const presetOn = p => MODE_KEYS.every(k => S[k] === (k in p.set ? p.set[k] : DEF[k]));
   function setOpen(o){ q('#aaRack').hidden = !o; q('.aa-fxt').setAttribute('aria-expanded', String(o)); deck.classList.toggle('open', o); lsSet(OPEN_LS, o ? 1 : 0); opt.onResize && opt.onResize(); }
-  setOpen(+lsGet(OPEN_LS, matchMedia('(min-width:761px)').matches ? 1 : 0) === 1);
+  drawG(); setOpen(+lsGet(OPEN_LS, matchMedia('(min-width:761px)').matches ? 1 : 0) === 1);
   const fmtDb = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' dB';
   function summary(){
     const a = [];
@@ -387,6 +407,8 @@ function create(opt){
     for (const b of qa('[data-tog]')) b.setAttribute('aria-pressed', String(!!S[b.dataset.tog]));
     { const vm = voiceMode(); for (const b of qa('[data-voice]')){ b.setAttribute('aria-checked', String(b.dataset.voice === vm)); b.setAttribute('aria-pressed', String(b.dataset.voice === vm)); } deck.dataset.vmode = vm; }
     for (const b of qa('.aa-pre')){ const p = PRESETS.find(x => x.id === b.dataset.p); b.setAttribute('aria-pressed', String(presetOn(p))); }
+    for (const el of qa('.aa-g')){ const g = el.dataset.g, a = gSum(g); el.querySelector('.aa-gs').textContent = a.length ? a.join(' · ') : 'default'; el.classList.toggle('chg', a.length > 0); }
+    for (const c of qa('.aa-c[data-ck]')) c.classList.toggle('chg', c.dataset.ck.split(',').some(changedK));
     const s = summary(); q('.aa-sum').textContent = busyMsg || (s.length ? s.join(' · ') : 'straight playback');
     q('.aa-fxt i').textContent = s.length ? s.length : '';
     deck.classList.toggle('fx-on', s.length > 0);
@@ -423,6 +445,7 @@ function create(opt){
     if (b.dataset.set){ const p = {}; b.dataset.set.split(',').forEach(kv => { const [k, v] = kv.split(':'); p[k] = typeof DEF[k] === 'boolean' ? v === '1' : typeof DEF[k] === 'number' ? +v : v; }); change(p); return; }
     if (b.dataset.tog){ change({[b.dataset.tog]: !S[b.dataset.tog]}); return; }
     if (b.dataset.voice){ setVoice(b.dataset.voice); return; }
+    if (b.dataset.gt){ const r = e.target.closest('[data-greset]'); if (r){ const patch = {}; for (const k of GROUPS[r.dataset.greset]) patch[k] = DEF[k]; change(patch); return; } setG(b.dataset.gt, !isOpen(b.dataset.gt)); return; }
     if (b.dataset.p){ const p = PRESETS.find(x => x.id === b.dataset.p); const patch = {}; MODE_KEYS.forEach(k => patch[k] = k in p.set ? p.set[k] : DEF[k]); change(patch);
       opt.toast && opt.toast(p.id === 'normal' ? 'Back to straight playback.' : p.label + ': ' + p.hint.toLowerCase() + '.'); return; }
     const a = b.dataset.a;
