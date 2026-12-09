@@ -1,5 +1,15 @@
 [
 {
+"sha": "8f95008",
+"date": "2026-12-09T14:47:19-05:00",
+"msg": "New Titles switch: one tap makes every title look the same (clean names, date + time, date.time.length.vibe, or suggested). Just for show, the real names stay safe"
+},
+{
+"sha": "fdc290f",
+"date": "2026-12-09T14:44:53-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "a15ce3c",
 "date": "2026-12-09T14:44:52-05:00",
 "msg": "Back to the original mustard and khaki, now packed into a tight spreadsheet grid: every control in its own little cell, songs in neat columns, plus a theme switch (Original, Paper, Terminal)"
@@ -988,15 +998,5 @@
 "sha": "0aefee5",
 "date": "2026-09-26T22:06:48-04:00",
 "msg": "portfolio: add 1 photo to pics.json"
-},
-{
-"sha": "4979548",
-"date": "2026-09-26T22:06:47-04:00",
-"msg": "portfolio: add photo 8d93a621432decf1"
-},
-{
-"sha": "131e072",
-"date": "2026-09-26T22:06:09-04:00",
-"msg": "Portfolio: Luke Andrew Kelly — Photographs (portfolio/), owner upload with in-browser best-photo picker and lo-fi treatment"
 }
 ]
