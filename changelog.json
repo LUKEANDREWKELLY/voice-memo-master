@@ -1,5 +1,25 @@
 [
 {
+"sha": "6dd1e60",
+"date": "2026-12-09T15:47:54-05:00",
+"msg": "New TEXT terminal: flip between AUDIO and TEXT up top and read the archive page by page like a book, with a words-over-time strip, search inside every word, and kind-of-writing chips (memo transcripts first, notes coming)"
+},
+{
+"sha": "0b39db6",
+"date": "2026-12-09T15:47:30-05:00",
+"msg": "The archive now has themes: songs grouped by what they're about, with a map position for each"
+},
+{
+"sha": "ceb795c",
+"date": "2026-12-09T15:45:20-05:00",
+"msg": "Writing down the words: 301 of 824 songs transcribed so far (148 with words in them)"
+},
+{
+"sha": "6c08c1a",
+"date": "2026-12-09T15:26:11-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "46d7d14",
 "date": "2026-12-09T15:26:10-05:00",
 "msg": "Controls regrouped into four clear colored blocks (SOUND, TIME, QUEUE, TONE) that fold to a one-line summary, light up what you changed, and reset one group at a time; notes now find their memo by name, time written, or matching words"
@@ -977,26 +997,6 @@
 {
 "sha": "31cf15e",
 "date": "2026-09-26T22:23:53-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "923b4db",
-"date": "2026-09-26T22:23:52-04:00",
-"msg": "Résumé got his name in huge letters, a casting line (Ryan Gosling x3), and the reptilians-on-the-moon bio"
-},
-{
-"sha": "0fbe57a",
-"date": "2026-09-26T22:22:24-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "2c9bfe6",
-"date": "2026-09-26T22:22:24-04:00",
-"msg": "Fresh share previews: links now show the new name, Luke Andrew motherfucking Kelly"
-},
-{
-"sha": "6cd071d",
-"date": "2026-09-26T22:20:38-04:00",
 "msg": "Build log data"
 }
 ]
