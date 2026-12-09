@@ -1,6 +1,6 @@
 /* AUDIO ARCHIVER service worker: offline app shell + Android Web Share Target.
    All paths are relative to the SW scope, so the app works from any subpath (e.g. GitHub Pages). */
-const BUILD = '202612091459';
+const BUILD = '202612091503';
 const VERSION = 'aa-' + BUILD;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './aa.css?v=' + BUILD, './aa-player.js?v=' + BUILD, './aa-room.js?v=' + BUILD, './aa-tape.js?v=' + BUILD, './app.js?v=' + BUILD,
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
@@ -65,6 +65,7 @@ self.addEventListener('fetch', e => {
   }
   // Same-origin assets: cache first (versioned with ?v=, so a new build always fetches fresh), refreshed in the background
   e.respondWith(caches.match(req).then(hit => {
+    if (hit && (url.search.includes('v=') || url.pathname.includes('/vendor/'))) return hit;   // versioned files and libraries never change
     const net = fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
     return hit || net;
   }));
