@@ -1071,7 +1071,7 @@ async function runTags(){
 document.addEventListener('click', e => { if (e.target.closest('#tagBtn')){ if (tagState.on){ tagState.on = false; tagUi(); } else runTags(); } });
 
 /* ---------- transcripts on this device (off until you turn them on; Whisper runs in a worker) ---------- */
-const TXDB = 'aa-tx', BUILD_V = '202612091526';
+const TXDB = 'aa-tx', BUILD_V = '202612091547';
 let txDb = null, txRun = null, txState = {done: 0, total: 0, on: false, load: ''}; const txCache = new Map();
 const txOpen = () => txDb || (txDb = new Promise((res, rej) => { const r = indexedDB.open(TXDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function txGetAll(){ const d = await txOpen(); return new Promise(res => { const out = new Map(), c = d.transaction('t').objectStore('t').openCursor(); c.onsuccess = () => { const cu = c.result; if (cu){ out.set(cu.key, cu.value); cu.continue(); } else res(out); }; c.onerror = () => res(out); }); }

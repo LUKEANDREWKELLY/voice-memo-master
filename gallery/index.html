@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091526">
+<link rel="stylesheet" href="../aa.css?v=202612091547">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -48,10 +48,12 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 <body>
 <header class="top">
   <div class="bar1"><a class="brand" href="../">Audio<b>_</b>Archiver</a><span class="who" id="who">public archive</span><button id="themeBtn" title="Color theme" aria-label="Color theme">◐</button></div>
+  <div class="term" id="term" role="group" aria-label="Terminal"><button data-term="audio" aria-pressed="true"><i>◉</i>AUDIO <small id="termA">terminal</small></button><button data-term="text" aria-pressed="false"><i>¶</i>TEXT <small id="termT">terminal</small></button></div>
   <div id="deck"></div>
   <div id="tape"></div>
 </header>
 <main>
+  <div id="textTerm"></div>
   <div class="lib"><input type="search" id="q" placeholder="search songs" aria-label="Search songs">
     <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="az">A–Z</option><option value="added">Just added</option><option value="long">Longest</option><option value="short">Shortest</option></select>
     <select id="titles" aria-label="How titles look" title="Titles: rename everything at once (display only)"></select><span class="count" id="count"></span></div>
@@ -62,10 +64,11 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091526"></script>
-<script src="../aa-room.js?v=202612091526"></script>
-<script src="../aa-tape.js?v=202612091526"></script>
-<script src="../aa-tx.js?v=202612091526"></script>
+<script src="../aa-player.js?v=202612091547"></script>
+<script src="../aa-room.js?v=202612091547"></script>
+<script src="../aa-tape.js?v=202612091547"></script>
+<script src="../aa-tx.js?v=202612091547"></script>
+<script src="../aa-text.js?v=202612091547"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -129,6 +132,16 @@ const DK = AATX.dock({ now: () => P.currentKey ? {key: P.currentKey, t: P.posSec
 function syncDock(force, open){ const k = P.currentKey; if (!k || (DK.closed() && !force)) return; if (k === DK.key() && !force) return;
   if (!TX.has(k)){ if (!force) DK.hide(); return; } const s = byId.get(k); DK.show(k, s ? dn(s) + ' · ' + AA.bookDate(tms(s)) : '', TX.peek(k) || false, {open}); DK.setQuery($('#q').value.trim());
   TX.get(k).then(t => { if (P.currentKey === k && DK.key() === k) DK.show(k, s ? dn(s) + ' · ' + AA.bookDate(tms(s)) : '', t, {open}); }); }
+// TEXT terminal: notes (notes-index.json + notes/*.json, published from the box) + what the memos say, page by page
+const AT = AATEXT.create({host: $('#textTerm'), TX, getSongs: () => songs, dn, tms, playingKey: () => P.currentKey, paused: () => P.paused, posSec: () => P.posSec(), toggle: () => P.toggle(),
+  play: (s, at) => { tapeMode = false; const L = shown.includes(s) ? shown : [s]; P.play(s, L, at); },
+  onNotes: () => { songs.forEach(x => x._s = null); if (ready && songs.length) render(); termCounts(); } });
+let term = 'audio';
+function termCounts(){ $('#termA').textContent = songs.length ? songs.length.toLocaleString() + ' recordings' : 'terminal'; $('#termT').textContent = AT.count ? AT.count.toLocaleString() + ' pages' : 'terminal'; }
+function setTerm(t, keep){ term = t === 'text' ? 'text' : 'audio'; document.documentElement.dataset.term = term; for (const b of document.querySelectorAll('#term [data-term]')) b.setAttribute('aria-pressed', String(b.dataset.term === term));
+  try { localStorage.setItem('aa_term', term); } catch(e){} if (term === 'text'){ AT.show(); termCounts(); } else { AT.hide(); if (!keep && /^#t=/.test(location.hash)) history.replaceState(null, '', location.pathname); if (ready) setTimeout(() => { drawRows(true); if (TP) TP.redraw(); }, 0); }
+  if (!keep) scrollTo({top: 0}); }
+$('#term').addEventListener('click', e => { const b = e.target.closest('[data-term]'); if (b) setTerm(b.dataset.term); });
 TX.index().then(ix => { if (ix.size && songs.length){ songs.forEach(x => x._s = null); render(); } });
 // THEMES: a visual memoir. themes.json comes from the archive's transcript worker; missing or odd files just hide this
 let TH = null, thSel = new Set(); try { thSel = new Set(JSON.parse(localStorage.getItem('aa_gal_theme') || '[]')); } catch(e){}
@@ -181,9 +194,9 @@ function drawRows(force){
   for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
     h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}${AA.voiceOk(x, vmode) ? '' : ' vx'}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
       + `<span class="c-n">${i + 1}</span><span class="c-p"><button data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button></span>`
-      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${[x._new ? 'NEW' : '', AA.bookDate(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
+      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${AT.notesFor(x.id).length ? '<span class="r-nt" data-a="note" title="Read the note written for this one">✎ NOTE</span>' : ''}${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${[x._new ? 'NEW' : '', AA.bookDate(t), escH(x.kind || ''), (x.tags || []).join(' ')].filter(Boolean).join(' · ')}</span></div>`
       + `<span class="c-d">${isoDay(t)}</span><span class="c-tm">${hhmm(t)}</span><span class="c-l">${x.duration ? fmt(x.duration) : ''}</span>`
-      + `<span class="c-g">${vmode !== 'all' && AA.stemOf(x, vmode).stem === 'pending' ? '<span class="st-pend" title="The ' + (vmode === 'nv' ? 'instrumental' : 'vocal') + ' stem for this one isn’t made yet, so it plays as recorded">stem pending</span>' : ''}${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
+      + `<span class="c-g">${vmode !== 'all' && AA.stemOf(x, vmode).stem === 'pending' ? '<span class="st-pend" title="The ' + (vmode === 'nv' ? 'instrumental' : 'vocal') + ' stem for this one isn’t made yet, so it plays as recorded">stem pending</span>' : ''}${AT.notesFor(x.id).length ? '<span class="r-nt" data-a="note" title="Read the note written for this one">✎ NOTE</span>' : ''}${TX.has(x.id) ? '<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>' : ''}${x._new ? '<span class="tg k">new</span>' : ''}${x.kind ? `<span class="tg k">${escH(x.kind)}</span>` : ''}${(x.tags || []).map(t => `<span class="tg">${t}</span>`).join('')}</span><span class="c-b">${escH(x.bucket || '')}</span>`
       + `<span class="c-w">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}</span>`
       + `<span class="c-x"><button data-a="share" aria-label="Share ${escH(x.title)}" title="Share">↗</button></span><span class="c-x"><a href="${escH(srcOf(x))}" download="${escH(dlName(x))}" aria-label="Download ${escH(x.title)}" title="Download">⤓</a></span></div>`; }
   listEl.innerHTML = h;
@@ -202,6 +215,7 @@ function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H =
 let sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { if (rowHeight() !== rowH) render(); else drawRows(true); });
 listEl.addEventListener('click', e => { const el = e.target.closest('[data-a]'), row = e.target.closest('.row'); if (!el || !row) return; const s = byId.get(row.dataset.id); if (!s) return;
+  if (el.dataset.a === 'note'){ e.stopPropagation(); const n = AT.notesFor(s.id)[0]; if (n){ AT.openKey(n.k); setTerm('text'); } return; }
   if (el.dataset.a === 'tx'){ e.stopPropagation(); if (P.currentKey !== s.id){ tapeMode = false; P.play(s, shown); } DK.hide(); setTimeout(() => syncDock(true, true), 50); return; }
   if (el.dataset.a === 'play'){ tapeMode = false; P.play(s, shown); } else if (el.dataset.a === 'share') share(s); });
 function reveal(s){ let i = shown.indexOf(s); if (i < 0){ $('#q').value = ''; render(); i = shown.indexOf(s); } if (i < 0) return;
@@ -235,13 +249,14 @@ async function refresh(first){
   const added = first ? 0 : songs.filter(s => s._new && !had.has(s.id)).length;
   $('#who').innerHTML = (artist ? `<b>${escH(artist)}</b> · ` : '') + `public archive · ${songs.length.toLocaleString()} songs`;
   $('#msg').hidden = !!songs.length; if (!songs.length) $('#msg').textContent = '> nothing published yet.';
-  render(); P.refreshTitle(); if (added) toast(`${added} new song${added > 1 ? 's' : ''} just landed`);
+  render(); P.refreshTitle(); AT.refresh(); termCounts(); if (added) toast(`${added} new song${added > 1 ? 's' : ''} just landed`);
+  if (first){ const tm = location.hash.match(/^#t=([^&]+)/); if (tm){ AT.ready().then(() => { AT.openKey(decodeURIComponent(tm[1])); setTerm('text', true); }); } else { let t0 = null; try { t0 = localStorage.getItem('aa_term'); } catch(e){} if (t0 === 'text') setTerm('text', true); } }
   if (first){ const m = location.hash.match(/s=([^&]+)/); if (m){ const s = songs.find(x => x.id === decodeURIComponent(m[1])); if (s) setTimeout(() => reveal(s), 300); } }
 }
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091526.';
+$('#build').textContent = 'Build 202612091547.';
 })();
 </script>
 </body>
