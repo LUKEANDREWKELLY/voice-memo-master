@@ -1,0 +1,1 @@
+{"id":"bea4a6d421bd4a61bc20","lang":"en","model":"whisper-small","speech":true,"words":6,"text":"This is how I do it","segs":[{"s":48.8,"e":72.7,"t":"This is how I do it","w":[[48.8,1.4,"This"],[50.2,0.6,"is"],[50.8,8.6,"how"],[67.91,3.64,"I"],[71.55,0.32,"do"],[71.87,0.82,"it"]]}]}
