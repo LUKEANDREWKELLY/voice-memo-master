@@ -1,8 +1,8 @@
 /* AUDIO ARCHIVER service worker: offline app shell + Android Web Share Target.
    All paths are relative to the SW scope, so the app works from any subpath (e.g. GitHub Pages). */
-const BUILD = '202612091454';
+const BUILD = '202612091459';
 const VERSION = 'aa-' + BUILD;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './aa.css?v=' + BUILD, './aa-player.js?v=' + BUILD, './aa-room.js?v=' + BUILD, './app.js?v=' + BUILD,
+const SHELL = ['./', './index.html', './manifest.webmanifest', './aa.css?v=' + BUILD, './aa-player.js?v=' + BUILD, './aa-room.js?v=' + BUILD, './aa-tape.js?v=' + BUILD, './app.js?v=' + BUILD,
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

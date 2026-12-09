@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091454">
+<link rel="stylesheet" href="../aa.css?v=202612091459">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -49,6 +49,7 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 <header class="top">
   <div class="bar1"><a class="brand" href="../">Audio<b>_</b>Archiver</a><span class="who" id="who">public archive</span><button id="themeBtn" title="Color theme" aria-label="Color theme">◐</button></div>
   <div id="deck"></div>
+  <div id="tape"></div>
 </header>
 <main>
   <div class="lib"><input type="search" id="q" placeholder="search songs" aria-label="Search songs">
@@ -61,11 +62,13 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091454"></script>
-<script src="../aa-room.js?v=202612091454"></script>
+<script src="../aa-player.js?v=202612091459"></script>
+<script src="../aa-room.js?v=202612091459"></script>
+<script src="../aa-tape.js?v=202612091459"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
+let tapeMode = false, chrono = [], TP = null, hiPeaks = null;
 let songs = [], shown = [], sortMode = 'new', artist = '', rowH = 56, vS = -1, vE = -1, byId = new Map();
 try { sortMode = localStorage.getItem('vmm_gal_sort') || 'new'; } catch(e){}
 const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,6 +79,10 @@ const SORTS = { new:(a,b) => tms(b)-tms(a), old:(a,b) => tms(a)-tms(b), az:(a,b)
 let tMode = AA.titleMode();
 const dn = x => tMode === 'orig' ? x.title : AA.titleOf({name: x.title, date: tms(x), len: x.duration, vibe: x.vibe, kind: x.kind}, tMode);
 const F = AAROOM.loadFilter('aa_gal_filter');
+function feedTape(){ if (!TP) return; const ok = new Set(shown.map(x => x.id));
+  if (chrono.length !== songs.length) chrono = songs.slice().sort((a, b) => tms(a) - tms(b));
+  for (const x of chrono){ const t = x._tp || (x._tp = {key: x.id}); t.date = tms(x); t.len = x.duration || 1; t.peaks = x.peaks; t.tags = x.tags; t.conf = x.tagc; t.title = dn(x); t.pass = ok.has(x.id); if (hiPeaks && !t.hi) t.hi = hiPeaks(x.id); }
+  TP.setItems(chrono.map(x => x._tp)); }
 function drawRoom(){ const all = songs.map(x => x._it); AAROOM.drawStats($('#stats'), all, shown.map(x => x._it)); AAROOM.drawHeat($('#heat'), all, F); AAROOM.drawChips($('#chips'), shown.map(x => x._it), F); }
 const srcOf = s => s.url ? (/^https?:|^\//.test(s.url) ? s.url : '../' + s.url) : '../' + s.file;
 const lufsOf = s => { try { const v = JSON.parse(s.sig || 'null'); return Array.isArray(v) && isFinite(v[3]) ? +v[3] : null; } catch(e){ return null; } };
@@ -89,7 +96,7 @@ const dlName = s => String(s.title || 'song').replace(/[\\/:*?"<>|]+/g, ' ').tri
 let ready = false;
 const P = AA.create({
   audio: player, deck: $('#deck'), vendorBase: '../vendor/', art: '../icons/',
-  key: s => s.id, getList: () => shown,
+  key: s => s.id, getList: () => tapeMode ? chrono.filter(x => x._tp.pass) : shown,
   resolve: async s => ({url: srcOf(s), tag: s.hash || s.sha || String(s.bytes || ''), hints: {lufs: lufsOf(s), h: 0, t: 0, d: s.duration, peaks: s.peaks}}),
   meta: s => ({title: dn(s), artist: artist || 'AUDIO ARCHIVER', album: 'Public archive'}),
   idle: () => songs.length ? `${songs.length.toLocaleString()} songs. Press play.` : 'Loading…',
@@ -99,6 +106,15 @@ const P = AA.create({
     el.querySelector('.g-sh').addEventListener('click', () => P.current && share(P.current)); }
 });
 ready = true;
+TP = AATAPE.create({host: $('#tape'),
+  onSeek: (it, off, play) => { const x = byId.get(it.key) || songs.find(z => z.id === it.key); if (!x) return; tapeMode = true; if (play || !player.paused) P.play(x, chrono.filter(z => z._tp.pass), off); },
+  onScrub: it => { if (it) scrubRow(it.key); },
+  now: () => P.currentKey ? {key: P.currentKey, frac: P.isRev() ? 1 - P.frac() : P.frac()} : null,
+  hits: () => null });
+let scrubT = 0; function scrubRow(id){ const now = performance.now(); if (now - scrubT < 120) return; scrubT = now; const i = shown.findIndex(x => x.id === id); if (i < 0) return;
+  const hdr = document.querySelector('.top').offsetHeight, y = listEl.getBoundingClientRect().top + scrollY + i * rowH - hdr - 40; window.scrollTo({top: Math.max(0, y)}); setTimeout(() => { drawRows(true); const r = document.getElementById('s-' + id); if (r) r.classList.add('flash'); }, 30); }
+fetch('peaks.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(async ix => { if (!ix) return; const b = await (await fetch('peaks.bin', {cache: 'no-cache'})).arrayBuffer(); const u8 = new Uint8Array(b);
+  hiPeaks = id => { const e = ix.idx[id]; return e ? u8.subarray(e[0], e[0] + e[1]) : null; }; for (const x of songs) if (x._tp) x._tp.hi = hiPeaks(x.id); TP.redraw(); }).catch(() => {});
 function drawX(){ const c = P.current, a = document.querySelector('.g-dl'); if (!a) return; if (c){ a.href = srcOf(c); a.download = dlName(c); a.removeAttribute('aria-disabled'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); } document.querySelector('.g-sh').disabled = !c; }
 const pad2 = n => String(n).padStart(2, '0'), isoDay = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }, hhmm = t => { if (!t) return ''; const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
@@ -106,7 +122,7 @@ const rowHeight = () => matchMedia('(min-width:761px)').matches ? 24 : 40;
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
   shown = songs.filter(s => AAROOM.pass(F, s._it) && (!q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s)).toLowerCase())).includes(q))).sort(SORTS[sortMode] || SORTS.new);
-  drawRoom();
+  drawRoom(); feedTape();
   rowH = rowHeight(); listEl.style.height = shown.length * rowH + 'px';
   $('#count').textContent = songs.length ? `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}` : '';
   vS = vE = -1; drawRows(true);
@@ -129,7 +145,7 @@ function drawRows(force){
 }
 const WC = {}; function readTheme(){ const cs = getComputedStyle(document.documentElement); WC.on = cs.getPropertyValue('--wave').trim(); WC.off = cs.getPropertyValue('--waveoff').trim(); WC.play = cs.getPropertyValue('--waveplay').trim(); } readTheme();
 const THEMES = [['original','Original','#e1ad01'],['paper','Paper','#ebe4d1'],['terminal','Terminal','#0b0a07']];
-function applyTheme(id, say){ const t = THEMES.find(x => x[0] === id) || THEMES[0]; document.documentElement.dataset.theme = t[0]; try { localStorage.setItem('aa_theme', t[0]); } catch(e){} document.querySelector('meta[name="theme-color"]').content = t[2]; const b = $('#themeBtn'); b.textContent = '◐ ' + t[1]; readTheme(); if (ready) drawRows(true); if (say) toast('Theme: ' + t[1]); }
+function applyTheme(id, say){ const t = THEMES.find(x => x[0] === id) || THEMES[0]; document.documentElement.dataset.theme = t[0]; try { localStorage.setItem('aa_theme', t[0]); } catch(e){} document.querySelector('meta[name="theme-color"]').content = t[2]; const b = $('#themeBtn'); b.textContent = '◐ ' + t[1]; readTheme(); if (ready) drawRows(true); if (TP) TP.theme(); if (say) toast('Theme: ' + t[1]); }
 $('#themeBtn').addEventListener('click', () => { const i = THEMES.findIndex(x => x[0] === (document.documentElement.dataset.theme || 'original')); applyTheme(THEMES[(i + 1) % 3][0], true); });
 applyTheme(document.documentElement.dataset.theme || 'original');
 function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * dpr; cv.height = H * dpr;
@@ -140,7 +156,7 @@ function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H =
 let sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { if (rowHeight() !== rowH) render(); else drawRows(true); });
 listEl.addEventListener('click', e => { const el = e.target.closest('[data-a]'), row = e.target.closest('.row'); if (!el || !row) return; const s = byId.get(row.dataset.id); if (!s) return;
-  if (el.dataset.a === 'play') P.play(s, shown); else if (el.dataset.a === 'share') share(s); });
+  if (el.dataset.a === 'play'){ tapeMode = false; P.play(s, shown); } else if (el.dataset.a === 'share') share(s); });
 function reveal(s){ let i = shown.indexOf(s); if (i < 0){ $('#q').value = ''; render(); i = shown.indexOf(s); } if (i < 0) return;
   const hdr = document.querySelector('.top').offsetHeight; window.scrollTo({top: Math.max(0, listEl.getBoundingClientRect().top + scrollY + i * rowH - hdr - (innerHeight - hdr) / 2 + rowH), behavior: 'smooth'});
   setTimeout(() => { drawRows(true); const r = document.getElementById('s-' + s.id); if (r){ r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); } }, 450); }
@@ -178,7 +194,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091454.';
+$('#build').textContent = 'Build 202612091459.';
 })();
 </script>
 </body>

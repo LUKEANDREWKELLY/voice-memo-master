@@ -240,10 +240,10 @@ function create(opt){
   const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
   let unlocked = false;
   function unlock(){ if (unlocked || !audio.paused) return; unlocked = true; try { const s = audio.getAttribute('src'); if (!s){ audio.src = SILENT; const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {}); } } catch(e){} }
-  async function play(t, from){
+  async function play(t, from, at){
     unlock(); graph();
     if (from) lastList = from;
-    if (cur && key(cur) === key(t)){ if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
+    if (cur && key(cur) === key(t)){ if (at != null && isFinite(audio.duration)){ try { audio.currentTime = clamp(at, 0, audio.duration - 0.05); } catch(e){} if (audio.paused) audio.play().catch(() => {}); posState(); return; } if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
     const myTok = ++tok; cur = t; curKey = key(t); pass = 0; an = null; ending = false;
     roll = S.dice ? {loud: pick(-3, 6), warmth: pick(-4, 4), sparkle: pick(-4, 4), tape: Math.random() < 0.5, phone: Math.random() < 0.25} : null;
     if (!audio.paused) audio.pause();
@@ -264,7 +264,7 @@ function create(opt){
     }
     await new Promise(r => { if (audio.readyState >= 1) r(); else { audio.addEventListener('loadedmetadata', r, {once:true}); setTimeout(r, 6000); } });
     if (myTok !== tok) return;
-    seekStart(); applyRate();
+    if (at != null && isFinite(audio.duration)){ seg = segment(audio.duration); try { audio.currentTime = clamp(srcRev ? audio.duration - at : at, 0, audio.duration - 0.05); } catch(e){} } else seekStart(); applyRate();
     await audio.play().catch(() => {}); changed(); meta();
   }
   const pick = (lo, hi) => { const v = []; for (let x = lo * 2; x <= hi * 2; x++) if (x) v.push(x / 2); return v[Math.floor(Math.random() * v.length)]; };
