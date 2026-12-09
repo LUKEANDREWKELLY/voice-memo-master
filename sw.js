@@ -1,14 +1,15 @@
-/* Voice Memo Master service worker: offline app shell + Android Web Share Target.
+/* AUDIO ARCHIVER service worker: offline app shell + Android Web Share Target.
    All paths are relative to the SW scope, so the app works from any subpath (e.g. GitHub Pages). */
-const VERSION = 'vmm-v11';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './og-image.png',
-  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const BUILD = '20261209a';
+const VERSION = 'aa-' + BUILD;
+const SHELL = ['./', './index.html', './manifest.webmanifest', './aa.css?v=' + BUILD, './aa-player.js?v=' + BUILD, './app.js?v=' + BUILD,
+  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && /^(vmm|aa)-/.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 function stash(files){
@@ -29,11 +30,11 @@ function stash(files){
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   const scope = new URL(self.registration.scope);
-  // Other pages on this site (portfolio, public gallery) and published files/manifests are never served from this cache
   // Gallery shelves 2 and 3 are other sites on this origin (e.g. /voice-memo-gallery-2/): never touch them
   if (url.origin === location.origin && !url.pathname.startsWith(scope.pathname)) return;
-  if (url.origin === location.origin && (url.pathname.startsWith(scope.pathname + 'portfolio/') || url.pathname.startsWith(scope.pathname + 'gallery/') ||
-      url.pathname.startsWith(scope.pathname + 'songs/') || url.pathname.startsWith(scope.pathname + 'photos/') || url.pathname.endsWith('.json'))) return;
+  // Published audio, song lists and the portfolio always come from the network; the archive page is network-first below
+  if (url.origin === location.origin && (url.pathname.startsWith(scope.pathname + 'portfolio/') || url.pathname.startsWith(scope.pathname + 'gallery/tracks/') ||
+      url.pathname.startsWith(scope.pathname + 'songs/') || url.pathname.startsWith(scope.pathname + 'photos/') || url.pathname.endsWith('.json') || url.pathname.endsWith('.mp3'))) return;
 
   // Web Share Target (Android): POST ./share-target with multipart files
   if (req.method === 'POST' && url.href.startsWith(scope.href) && url.pathname.endsWith('/share-target')) {
@@ -47,23 +48,24 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
 
-  // Pages: network first, fall back to the cached shell (offline)
-  if (req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) {
-    const isApp = url.href.split(/[?#]/)[0] === scope.href || url.href.split(/[?#]/)[0] === new URL('./index.html', scope).href;
-    if (!isApp) return;   // only the app itself is cached as ./index.html
+  // Pages (the app and the archive): network first, fall back to the last copy (offline)
+  if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
+    const clean = url.href.split(/[?#]/)[0];
+    const isApp = clean === scope.href || clean === new URL('./index.html', scope).href;
+    const isGal = clean === new URL('./gallery/', scope).href || clean === new URL('./gallery/index.html', scope).href;
+    if (!isApp && !isGal) return;
+    const keyUrl = isApp ? './index.html' : './gallery/index.html';
     e.respondWith(fetch(req).then(r => {
-      if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', cp)); }
+      if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(keyUrl, cp)); }
       return r;
-    }).catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
+    }).catch(() => caches.match(keyUrl).then(r => r || caches.match('./'))));
     return;
   }
-  // Same-origin assets: cache first. Google Fonts: stale-while-revalidate.
-  if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(caches.match(req).then(hit => {
-      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
-      return hit || net;
-    }));
-  }
+  // Same-origin assets: cache first (versioned with ?v=, so a new build always fetches fresh), refreshed in the background
+  e.respondWith(caches.match(req).then(hit => {
+    const net = fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
+    return hit || net;
+  }));
 });
