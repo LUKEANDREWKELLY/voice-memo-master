@@ -75,7 +75,7 @@ function create(o){
     tocEl.innerHTML = h || '<div class="wt-empty">nothing matches</div>';
     const on = tocEl.querySelector('.on'); if (on){ const r = on.offsetTop - tocEl.clientHeight / 2; tocEl.scrollTop = Math.max(0, r); }
   }
-  function para(t){ return esc(t).replace(/\n{3,}/g, '\n\n'); }
+  function para(t){ return String(t).trim().split(/\n\s*\n+/).map(b => '<p>' + esc(b) + '</p>').join(''); }
   function hl(html){ if (q.length < 2) return html; const r = new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); return html.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, tx) => tag || tx.replace(r, '<mark>$1</mark>')); }
   function drawPage(){
     const p = view[cur]; $$('.wt-pg').forEach(e => e.textContent = view.length ? `PAGE ${(cur + 1).toLocaleString()} / ${view.length.toLocaleString()}` : 'PAGE — / —');
