@@ -18,16 +18,16 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091447">
+<link rel="stylesheet" href="../aa.css?v=202612091452">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
 .brand{flex:none;display:flex;align-items:center;padding:0 8px;font-weight:900;letter-spacing:.12em;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap;text-transform:uppercase;border-right:1px solid var(--grid)}
 .brand b{color:var(--acc)}
 .who{flex:1 1 0;min-width:0;display:flex;align-items:center;padding:0 8px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who b{font-weight:800;margin-right:4px}
+.who b{font-weight:900;margin-right:4px;text-transform:lowercase}
 .bar1 button{border:none;border-left:1px solid var(--grid);min-height:30px}
-main{max-width:1440px;margin:0 auto;padding-bottom:calc(40px + var(--safeB))}
+main{max-width:none;margin:0;padding-bottom:calc(40px + var(--safeB))}
 .lib{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:stretch;border-bottom:1px solid var(--grid);background:var(--cell)}
 .lib input,.lib select{border:none;border-right:1px solid var(--grid);min-height:28px}
 .count{display:flex;align-items:center;padding:0 8px;font-size:10px;color:var(--muted);white-space:nowrap;font-family:var(--mono)}
@@ -60,7 +60,7 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091447"></script>
+<script src="../aa-player.js?v=202612091452"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -150,7 +150,7 @@ async function fetchList(){
   const [d1, d0] = await Promise.all([get('gallery.json'), get('../songs.json')]);
   if (d1 === undefined && d0 === undefined) throw new Error('offline');
   const S = [], seen = new Set(), gone = new Set((d1 && d1.removed) || []);
-  for (const x of [d1, d0]) if (x){ if (!artist && x.artist) artist = x.artist; for (const s of x.songs || []) if (s && s.id && (s.url || s.file) && s.title && !seen.has(s.id) && !(x === d0 && gone.has(s.id))){ seen.add(s.id); S.push(s); } }
+  for (const x of [d1, d0]) if (x){ if (!artist && x.artist) artist = String(x.artist).replace(/\bmotherfucking\s+/i, '').toLowerCase(); for (const s of x.songs || []) if (s && s.id && (s.url || s.file) && s.title && !seen.has(s.id) && !(x === d0 && gone.has(s.id))){ seen.add(s.id); S.push(s); } }
   return S;
 }
 let sig = '';
@@ -168,7 +168,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091447.';
+$('#build').textContent = 'Build 202612091452.';
 })();
 </script>
 </body>

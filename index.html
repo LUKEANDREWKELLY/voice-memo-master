@@ -29,7 +29,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Archiver">
-<link rel="stylesheet" href="aa.css?v=202612091447">
+<link rel="stylesheet" href="aa.css?v=202612091452">
 <style>
 /* ---------- app shell ---------- */
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
@@ -50,7 +50,7 @@
 .prog .meter{flex:0 0 120px;height:8px;border:1px solid var(--grid);background:var(--page);position:relative;margin:0}
 .prog .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);width:0}
 .prog span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main{max-width:1440px;margin:0 auto;padding:0 0 calc(60px + var(--safeB))}
+main{max-width:none;margin:0;padding:0 0 calc(60px + var(--safeB))}
 .status{padding:0 8px;font-size:10px;color:var(--muted);font-family:var(--mono)}
 .status:not(:empty){padding:2px 8px;border-bottom:1px solid var(--grid);background:var(--cell)}
 .banner{padding:4px 8px;border-bottom:1px solid var(--grid);background:var(--hi);color:var(--ink);font-size:11px;display:flex;gap:8px;align-items:center}
@@ -304,7 +304,7 @@ body.editing{--rc:26px 28px minmax(140px,1fr) 78px 40px 44px 150px 74px 110px 30
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="aa-player.js?v=202612091447" defer></script>
-<script src="app.js?v=202612091447" defer></script>
+<script src="aa-player.js?v=202612091452" defer></script>
+<script src="app.js?v=202612091452" defer></script>
 </body>
 </html>
