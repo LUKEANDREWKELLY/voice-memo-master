@@ -462,5 +462,41 @@ function create(opt){
     isRev: () => srcRev, ensure: graph, say
   };
 }
-window.AA = { create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
+
+/* ---------- uniform titles (display only; the real names are never changed) ---------- */
+const TITLE_MODES = [['orig','Original names'],['clean','Clean names'],['date','Date + time'],['std','date.time.len.vibe'],['suggest','Suggested titles']];
+const TITLE_LS = 'aa_titles';
+const STOP = new Set('the a an and or of to in on at for with my me i you it is this that new recording memo voice copy final master mix demo version take idea untitled audio track song edit luke lyrics part v1 v2 v3 am pm'.split(' '));
+const p2 = n => String(n).padStart(2, '0');
+function cleanName(n){
+  let t = String(n || '').toLowerCase();
+  t = t.replace(/['’`]/g,'').replace(/\s*-\s*\d{1,2}:\d{2}:\d{2},?\s*\d{1,2}[.:]\d{2}\s*(am|pm)?/,'');
+  t = t.replace(/\.(m4a|wav|mp3|aiff?|caf|aac|ogg|opus|flac|webm|qta|mov|mp4)$/,'');
+  t = t.replace(/^memo\s*·.*$/,'').replace(/\bnew recording\b\s*\d*/g,' ').replace(/\((\d+|copy)\)/g,' ').replace(/\bcopy\b(\s*\d+)?/g,' ');
+  t = t.replace(/^\d{8}\s+\d{6}(-[0-9a-f]{8})?$/,'');           // raw Voice Memos file names
+  t = t.replace(/[_\s]+\d{1,2}$/,'').replace(/\s+-\s+luke andrew kelly$/,'');
+  t = t.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  return t;
+}
+function lenTag(s){ s = Math.round(s || 0); return s >= 3600 ? Math.floor(s / 3600) + 'h' + p2(Math.floor(s % 3600 / 60)) : Math.floor(s / 60) + 'm' + p2(s % 60); }
+function dayOf(ms){ if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function timeOf(ms){ if (!ms) return ''; const d = new Date(ms); return p2(d.getHours()) + p2(d.getMinutes()); }
+function nameDate(n){ let m = /^memo\s*·\s*(.+)$/i.exec(n || ''); if (m){ const t = Date.parse(m[1].replace(',', '')); if (t) return t; }
+  m = /^(\d{4})-(\d\d)-(\d\d)[ _](\d\d)[.:](\d\d)/.exec(n || ''); if (m) return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime(); return 0; }
+function titleOf(x, mode){   // x: {name, date(ms), len(s), vibe, kind}
+  if (mode !== 'orig'){ const nd = nameDate(x.name); if (nd) x = Object.assign({}, x, {date: nd}); }
+  const c = cleanName(x.name), dt = dayOf(x.date) + (x.date ? '.' + timeOf(x.date) : '');
+  if (mode === 'clean') return c || ('memo-' + dt.replace('.', '-'));
+  if (mode === 'date') return dt || c;
+  if (mode === 'std') return [dt, lenTag(x.len), x.vibe || 'memo'].filter(Boolean).join('.');
+  if (mode === 'suggest'){
+    const words = c.split('-').filter(w => w && !STOP.has(w) && !/^\d+$/.test(w)).slice(0, 3);
+    const d = x.date ? new Date(x.date) : null;
+    return [x.vibe || 'memo', words.length ? words.join('-') : (x.kind || 'untitled'), d ? d.getFullYear() + '-' + p2(d.getMonth() + 1) : ''].filter(Boolean).join(' · ');
+  }
+  return x.name;
+}
+function titleMode(){ try { const m = localStorage.getItem(TITLE_LS); return TITLE_MODES.some(t => t[0] === m) ? m : 'orig'; } catch(e){ return 'orig'; } }
+function setTitleMode(m){ try { localStorage.setItem(TITLE_LS, m); } catch(e){} }
+window.AA = { titleOf, cleanName, lenTag, TITLE_MODES, titleMode, setTitleMode, create, tapeNodes, hissNode, phoneNodes, TAPE, wav16, stProcess, analyzeBuffer, fmt, PRESETS, DEF };
 })();

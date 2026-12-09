@@ -528,7 +528,9 @@ try { srcMode = localStorage.getItem('aa_src') === 'orig' ? 'orig' : 'master'; }
 const recDate = m => m.created || m.added || 0;   // recording date from the file's tags, else the file's date, else when it was added
 const lenOf = m => m.state === 'done' ? (m.end - m.start) : (m.total || 0);
 const byName = new Intl.Collator(undefined, {numeric:true, sensitivity:'base'});
-const SORTS = { added: (x,y) => ((y.added||0)-(x.added||0)) || recDate(y)-recDate(x), az: (x,y) => byName.compare(x.name, y.name) || recDate(y)-recDate(x), new: (x,y) => recDate(y)-recDate(x), old: (x,y) => recDate(x)-recDate(y), top: (x,y) => ((y.votes||0)-(x.votes||0)) || recDate(y)-recDate(x),
+let tMode = AA.titleMode();
+const dn = m => tMode === 'orig' ? m.name : AA.titleOf({name: m.name, date: recDate(m), len: lenOf(m), vibe: m.cls && m.cls.vibe, kind: m.cls && m.cls.kind}, tMode);
+const SORTS = { added: (x,y) => ((y.added||0)-(x.added||0)) || recDate(y)-recDate(x), az: (x,y) => byName.compare(dn(x), dn(y)) || recDate(y)-recDate(x), new: (x,y) => recDate(y)-recDate(x), old: (x,y) => recDate(x)-recDate(y), top: (x,y) => ((y.votes||0)-(x.votes||0)) || recDate(y)-recDate(x),
   long: (x,y) => lenOf(y) - lenOf(x), short: (x,y) => lenOf(x) - lenOf(y) };
 const player = $('#player');
 const fmt = s => { s=Math.max(0,s); const m=Math.floor(s/60), r=Math.round(s%60); return m+':'+String(r).padStart(2,'0'); };
@@ -593,7 +595,7 @@ function visible(){
   if (bk.active === 'notes') return [];
   if (!q && bk.active === 'fav') return memos.filter(m => m.fav).sort(SORTS[sortMode] || SORTS.new);
   const pl = !q && plOf(bk.active); if (pl){ const by = new Map(memos.map(m => [m.id, m])); return pl.ids.map(id => by.get(id)).filter(Boolean); }   // playlist order, not the sort
-  return memos.filter(m => q ? (m._s || (m._s = (m.name+' '+fmtWhen(m.created||m.added)+' '+(m.lyrics||'')).toLowerCase())).includes(q) : (bk.active==='all' || bk.map[m.id]===bk.active))
+  return memos.filter(m => q ? (m._s || (m._s = (m.name+' '+dn(m)+' '+((m.cls && m.cls.tags) || []).join(' ')+' '+fmtWhen(m.created||m.added)+' '+(m.lyrics||'')).toLowerCase())).includes(q) : (bk.active==='all' || bk.map[m.id]===bk.active))
     .sort(SORTS[sortMode] || SORTS.new);
 }
 function drawTabs(q){
@@ -678,7 +680,7 @@ const P = AA.create({
     const hints = !done ? {} : w === 'master' ? {lufs: m.lufs, h: 0, t: 0, d: m.end - m.start, peaks: peaksOf(m, w)} : {h: m.start, t: Math.max(0, m.total - m.end), d: m.total, peaks: peaksOf(m, w)};
     return {blob, tag: w + (w === 'master' ? ':' + (m.lufs || '') + ':' + JSON.stringify(m.baked || '') : ''), hints};
   },
-  meta: m => ({title: m.name, artist: 'AUDIO ARCHIVER', album: bucketOf(m)}),
+  meta: m => ({title: dn(m), artist: 'AUDIO ARCHIVER', album: bucketOf(m)}),
   songTone(m){ if (whichOf(m) !== 'master') return {}; const k = {...KNOB0, ...(m.knobs||{})}, b = {...KNOB0, ...(m.baked||{})};
     return {loud: k.vol - b.vol, warmth: k.bass - b.bass, sparkle: k.treble - b.treble, tape: k.tape && !b.tape, phone: k.phone && !b.phone}; },
   baked: m => whichOf(m) === 'master' ? {...KNOB0, ...(m.baked||{})} : {},
@@ -754,7 +756,7 @@ function drawRows(force){
       + `<span class="c-n">${i + 1}</span>`
       + (editMode ? `<label class="c-sel"><input type="checkbox" data-a="pick" ${picked.has(m.id) ? 'checked' : ''} aria-label="Select ${escH(m.name)}"></label>`
                   : `<span class="c-p"><button data-a="play" ${ok ? '' : 'disabled'} aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(m.name)}">${on && !paused ? PAUSE : PLAY}</button></span>`)
-      + `<div class="c-t" data-a="open" title="Open: sound, notes, download, publish"><span class="r-t">${escH(m.name)}</span><span class="r-s">${[stateCell(m), isoDay(rd) + ' ' + hhmm(rd), bi !== undefined ? 'B' + (bi + 1) : ''].filter(Boolean).join(' · ')}</span></div>`
+      + `<div class="c-t" data-a="open" title="Open: sound, notes, download, publish"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(m.name)}"` : ''}>${escH(dn(m))}</span><span class="r-s">${[stateCell(m), isoDay(rd) + ' ' + hhmm(rd), bi !== undefined ? 'B' + (bi + 1) : ''].filter(Boolean).join(' · ')}</span></div>`
       + `<span class="c-d">${isoDay(rd)}</span><span class="c-tm">${hhmm(rd)}</span><span class="c-l">${len ? fmt(len) : ''}</span>`
       + `<span class="c-g">${stateCell(m)}${tagCells(m)}</span><span class="c-b">${bi !== undefined ? 'B' + (bi + 1) + ' ' + escH(bk.names[bi] || '') : ''}</span>`
       + `<span class="c-w">${wide && m.wave ? '<canvas class="r-w"></canvas>' : ''}</span>`
@@ -948,6 +950,10 @@ function applyTheme(id, say){
 }
 document.getElementById('themeBtn').addEventListener('click', () => { const cur = document.documentElement.dataset.theme || 'original'; const i = THEMES.findIndex(x => x[0] === cur); applyTheme(THEMES[(i + 1) % THEMES.length][0], true); });
 applyTheme(document.documentElement.dataset.theme || 'original');
+
+/* Titles switch: one tap renames everything on screen (display only) */
+{ const sel = document.getElementById('titles'); sel.innerHTML = AA.TITLE_MODES.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); sel.value = tMode;
+  sel.addEventListener('change', () => { tMode = sel.value; AA.setTitleMode(tMode); memos.forEach(m => m._s = null); render(); P.refreshTitle(); toast('Titles: ' + sel.options[sel.selectedIndex].text + ' (the real names are kept)'); }); }
 
 /* ---------- downloads with the deck's speed / pitch / reverse baked in ---------- */
 const fxNow = () => { const s = P.settings; return {rev: s.rev, speed: s.speed, pitch: s.pitch, hold: s.hold}; };

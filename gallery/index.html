@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091444">
+<link rel="stylesheet" href="../aa.css?v=202612091447">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -28,7 +28,7 @@
 .who b{font-weight:800;margin-right:4px}
 .bar1 button{border:none;border-left:1px solid var(--grid);min-height:30px}
 main{max-width:1440px;margin:0 auto;padding-bottom:calc(40px + var(--safeB))}
-.lib{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;border-bottom:1px solid var(--grid);background:var(--cell)}
+.lib{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:stretch;border-bottom:1px solid var(--grid);background:var(--cell)}
 .lib input,.lib select{border:none;border-right:1px solid var(--grid);min-height:28px}
 .count{display:flex;align-items:center;padding:0 8px;font-size:10px;color:var(--muted);white-space:nowrap;font-family:var(--mono)}
 .listwrap{background:var(--cell)}
@@ -42,7 +42,7 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 :root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 90px 110px 28px 28px}
 @media (max-width:1000px) and (min-width:761px){:root{--rc:34px 28px minmax(140px,1fr) 78px 40px 44px 160px 28px 28px}.c-w,.vh-w,.c-b,.vh-b{display:none!important}}
 @media (max-width:760px){:root{--rc:32px minmax(0,1fr) 42px 28px 28px}}
-@media (max-width:560px){.brand{font-size:12px;letter-spacing:.06em}}
+@media (max-width:560px){.lib{grid-template-columns:1fr 1fr auto}.lib input{grid-column:1/-1;border-bottom:1px solid var(--grid)}.brand{font-size:12px;letter-spacing:.06em}}
 </style>
 </head>
 <body>
@@ -53,14 +53,14 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 <main>
   <div class="lib"><input type="search" id="q" placeholder="search songs" aria-label="Search songs">
     <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="az">A–Z</option><option value="added">Just added</option><option value="long">Longest</option><option value="short">Shortest</option></select>
-    <span class="count" id="count"></span></div>
+    <select id="titles" aria-label="How titles look" title="Titles: rename everything at once (display only)"></select><span class="count" id="count"></span></div>
   <div class="listwrap"><div class="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Shelf</span><span class="vh-w">Wave</span><span>↗</span><span>⤓</span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
   <div class="msg" id="msg">loading the archive<span class="cur"></span></div>
   <footer>Public archive, published from <a href="../">AUDIO ARCHIVER</a>. The deck up top changes how every song plays, just on your device. <span id="build"></span></footer>
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091444"></script>
+<script src="../aa-player.js?v=202612091447"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -69,8 +69,10 @@ try { sortMode = localStorage.getItem('vmm_gal_sort') || 'new'; } catch(e){}
 const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = AA.fmt, tms = s => Date.parse(s.date) || 0, day = s => s.date ? new Date(s.date).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '';
 const coll = new Intl.Collator(undefined, {numeric:true, sensitivity:'base'});
-const SORTS = { new:(a,b) => tms(b)-tms(a), old:(a,b) => tms(a)-tms(b), az:(a,b) => coll.compare(a.title, b.title), added:(a,b) => (Date.parse(b.added)||0)-(Date.parse(a.added)||0) || tms(b)-tms(a), long:(a,b) => (b.duration||0)-(a.duration||0), short:(a,b) => (a.duration||0)-(b.duration||0) };
+const SORTS = { new:(a,b) => tms(b)-tms(a), old:(a,b) => tms(a)-tms(b), az:(a,b) => coll.compare(dn(a), dn(b)), added:(a,b) => (Date.parse(b.added)||0)-(Date.parse(a.added)||0) || tms(b)-tms(a), long:(a,b) => (b.duration||0)-(a.duration||0), short:(a,b) => (a.duration||0)-(b.duration||0) };
 // where a song's sound file lives: its own url (shelves 2 and 3 are other sites on this origin) wins over the older file field
+let tMode = AA.titleMode();
+const dn = x => tMode === 'orig' ? x.title : AA.titleOf({name: x.title, date: tms(x), len: x.duration, vibe: x.vibe, kind: x.kind}, tMode);
 const srcOf = s => s.url ? (/^https?:|^\//.test(s.url) ? s.url : '../' + s.url) : '../' + s.file;
 const lufsOf = s => { try { const v = JSON.parse(s.sig || 'null'); return Array.isArray(v) && isFinite(v[3]) ? +v[3] : null; } catch(e){ return null; } };
 let toastT; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2400); };
@@ -85,7 +87,7 @@ const P = AA.create({
   audio: player, deck: $('#deck'), vendorBase: '../vendor/', art: '../icons/',
   key: s => s.id, getList: () => shown,
   resolve: async s => ({url: srcOf(s), tag: s.hash || s.sha || String(s.bytes || ''), hints: {lufs: lufsOf(s), h: 0, t: 0, d: s.duration, peaks: s.peaks}}),
-  meta: s => ({title: s.title, artist: artist || 'AUDIO ARCHIVER', album: 'Public archive'}),
+  meta: s => ({title: dn(s), artist: artist || 'AUDIO ARCHIVER', album: 'Public archive'}),
   idle: () => songs.length ? `${songs.length.toLocaleString()} songs. Press play.` : 'Loading…',
   onChange: () => { if (ready){ drawRows(true); drawX(); } }, onResize: () => { if (ready) drawRows(true); },
   reveal: s => reveal(s), toast,
@@ -99,7 +101,7 @@ const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', PAUSE='
 const rowHeight = () => matchMedia('(min-width:761px)').matches ? 24 : 40;
 function render(){
   const q = $('#q').value.trim().toLowerCase(); byId = new Map(songs.map(s => [s.id, s]));
-  shown = songs.filter(s => !q || (s._s || (s._s = (s.title + ' ' + (s.bucket || '') + ' ' + day(s)).toLowerCase())).includes(q)).sort(SORTS[sortMode] || SORTS.new);
+  shown = songs.filter(s => !q || (s._s || (s._s = (s.title + ' ' + dn(s) + ' ' + (s.bucket || '') + ' ' + (s.tags || []).join(' ') + ' ' + (s.kind || '') + ' ' + day(s)).toLowerCase())).includes(q)).sort(SORTS[sortMode] || SORTS.new);
   rowH = rowHeight(); listEl.style.height = shown.length * rowH + 'px';
   $('#count').textContent = songs.length ? `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}` : '';
   vS = vE = -1; drawRows(true);
@@ -112,7 +114,7 @@ function drawRows(force){
   for (let i = s; i < e; i++){ const x = shown[i], on = x.id === pk, t = tms(x);
     h += `<div class="row${i % 2 ? ' odd' : ''}${on ? ' on' : ''}${x._new ? ' flash' : ''}" role="listitem" data-id="${escH(x.id)}" id="s-${escH(x.id)}" style="top:${i * rowH}px;height:${rowH}px">`
       + `<span class="c-n">${i + 1}</span><span class="c-p"><button data-a="play" aria-label="${on && !paused ? 'Pause' : 'Play'} ${escH(x.title)}">${on && !paused ? PAUSE : PLAY}</button></span>`
-      + `<div class="c-t" data-a="play"><span class="r-t">${escH(x.title)}</span><span class="r-s">${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.bucket || '')].filter(Boolean).join(' · ')}</span></div>`
+      + `<div class="c-t" data-a="play"><span class="r-t"${tMode !== 'orig' ? ` title="${escH(x.title)}"` : ''}>${escH(dn(x))}</span><span class="r-s">${[x._new ? 'NEW' : '', isoDay(t) + ' ' + hhmm(t), escH(x.bucket || '')].filter(Boolean).join(' · ')}</span></div>`
       + `<span class="c-d">${isoDay(t)}</span><span class="c-tm">${hhmm(t)}</span><span class="c-l">${x.duration ? fmt(x.duration) : ''}</span>`
       + `<span class="c-g">${x._new ? '<span class="tg k">new</span>' : ''}${x.bucket ? `<span class="tg">${escH(x.bucket)}</span>` : ''}</span><span class="c-b">${x.shelf ? 'shelf ' + x.shelf : 'shelf 1'}</span>`
       + `<span class="c-w">${wide && x.peaks ? '<canvas class="r-w"></canvas>' : ''}</span>`
@@ -138,6 +140,8 @@ function reveal(s){ let i = shown.indexOf(s); if (i < 0){ $('#q').value = ''; re
   const hdr = document.querySelector('.top').offsetHeight; window.scrollTo({top: Math.max(0, listEl.getBoundingClientRect().top + scrollY + i * rowH - hdr - (innerHeight - hdr) / 2 + rowH), behavior: 'smooth'});
   setTimeout(() => { drawRows(true); const r = document.getElementById('s-' + s.id); if (r){ r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); } }, 450); }
 { let t; $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { scrollTo({top: 0}); render(); }, 120); }); }
+{ const sel = $('#titles'); sel.innerHTML = AA.TITLE_MODES.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); sel.value = tMode;
+  sel.addEventListener('change', () => { tMode = sel.value; AA.setTitleMode(tMode); songs.forEach(x => x._s = null); render(); P.refreshTitle(); toast('Titles: ' + sel.options[sel.selectedIndex].text); }); }
 $('#sort').value = sortMode; $('#sort').addEventListener('change', () => { sortMode = $('#sort').value; try { localStorage.setItem('vmm_gal_sort', sortMode); } catch(e){} render(); });
 
 /* the song list: gallery.json (written by the app, with shelves) plus the root songs.json; an entry's url points at whichever shelf holds it */
@@ -164,7 +168,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091444.';
+$('#build').textContent = 'Build 202612091447.';
 })();
 </script>
 </body>
