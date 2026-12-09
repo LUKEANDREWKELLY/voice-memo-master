@@ -29,7 +29,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Archiver">
-<link rel="stylesheet" href="aa.css?v=202612091508">
+<link rel="stylesheet" href="aa.css?v=202612091512">
 <style>
 /* ---------- app shell ---------- */
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
@@ -177,7 +177,7 @@ body.editing{--rc:26px 28px minmax(140px,1fr) 78px 40px 44px 150px 74px 110px 30
     <select id="titles" aria-label="How titles look" title="Titles: rename everything at once (display only)"></select>
     <span class="count" id="count"></span>
   </div>
-  <div class="room" id="room" hidden><div class="roomx"><button id="roomT">Archive room ▾</button><button id="tagBtn" hidden></button></div><div id="roomBody"><div class="stats" id="stats"></div><div class="heat" id="heat"></div></div><div class="chips" id="chips"></div></div>
+  <div class="room" id="room" hidden><div class="roomx"><button id="roomT">Archive room ▾</button><button id="tagBtn" hidden></button><button id="txBtn" hidden></button></div><div id="roomBody"><div class="stats" id="stats"></div><div class="heat" id="heat"></div></div><div class="chips" id="chips"></div><div class="distill" id="distill"></div></div>
   <div class="tabs" id="tabs" role="tablist" aria-label="Views"></div>
   <div class="subbar" id="subbar"></div>
   <div class="listwrap"><div class="vhead" id="vhead" aria-hidden="true"><span class="vh-n">#</span><span class="vh-p"></span><span>Title</span><span class="vh-d">Date</span><span class="vh-tm">Time</span><span class="vh-l">Len</span><span class="vh-g">Tags</span><span class="vh-b">Bucket</span><span class="vh-w">Wave</span><span class="vh-pub">Pub</span><span>♥</span><span></span></div><div class="vlist" id="list" role="list" aria-label="Songs"></div></div>
@@ -306,9 +306,10 @@ body.editing{--rc:26px 28px minmax(140px,1fr) 78px 40px 44px 150px 74px 110px 30
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="aa-player.js?v=202612091508" defer></script>
-<script src="aa-room.js?v=202612091508" defer></script>
-<script src="aa-tape.js?v=202612091508" defer></script>
-<script src="app.js?v=202612091508" defer></script>
+<script src="aa-player.js?v=202612091512" defer></script>
+<script src="aa-room.js?v=202612091512" defer></script>
+<script src="aa-tape.js?v=202612091512" defer></script>
+<script src="aa-tx.js?v=202612091512" defer></script>
+<script src="app.js?v=202612091512" defer></script>
 </body>
 </html>

@@ -597,7 +597,7 @@ function visible0(){
   if (bk.active === 'notes') return [];
   if (!q && bk.active === 'fav') return memos.filter(m => m.fav).sort(SORTS[sortMode] || SORTS.new);
   const pl = !q && plOf(bk.active); if (pl){ const by = new Map(memos.map(m => [m.id, m])); return pl.ids.map(id => by.get(id)).filter(Boolean); }   // playlist order, not the sort
-  return memos.filter(m => q ? (m._s || (m._s = (m.name+' '+dn(m)+' '+((m.cls && m.cls.tags) || []).join(' ')+' '+fmtWhen(m.created||m.added)+' '+(m.lyrics||'')).toLowerCase())).includes(q) : (bk.active==='all' || bk.map[m.id]===bk.active))
+  return memos.filter(m => q ? (m._s || (m._s = (m.name+' '+dn(m)+' '+((m.cls && m.cls.tags) || []).join(' ')+' '+fmtWhen(m.created||m.added)+' '+(m.lyrics||'')+' '+txText(m)).toLowerCase())).includes(q) : (bk.active==='all' || bk.map[m.id]===bk.active))
     .sort(SORTS[sortMode] || SORTS.new);
 }
 function drawTabs(q){
@@ -688,7 +688,7 @@ const P = AA.create({
   baked: m => whichOf(m) === 'master' ? {...KNOB0, ...(m.baked||{})} : {},
   subline: m => (whichOf(m) === 'orig' ? 'raw' : ''),
   idle: () => memos.length ? `${memos.length.toLocaleString()} memo${memos.length === 1 ? '' : 's'} ready. Press play.` : 'No signal. Import your memos.',
-  onChange: () => { if (!deckReady) return; drawRows(true); drawSheetPlay(); drawNPx(); },
+  onChange: () => { if (!deckReady) return; drawRows(true); drawSheetPlay(); drawNPx(); syncDock(false); },
   onSettings: () => { if (sheetM) drawSheet(); },
   onResize: () => { if (deckReady) drawRows(true); },
   reveal: m => revealRow(m),
@@ -724,6 +724,7 @@ function render(){
   $('#notes').hidden = !nv; if (nv) drawNotes();
   $('#empty').hidden = !!memos.length || nv;
   listEl.style.height = (nv ? 0 : shown.length * rowH) + 'px';
+  appHits = null; if (q.length >= 2 && txCache.size){ appHits = new Map(); for (const m of shown){ const h = AATX.find(txCache.get(m.id), q); if (h.length) appHits.set(m.id, h); } } if (typeof DK !== 'undefined') DK.setQuery(q);
   vS = vE = -1; drawRows(true); drawRoom(); feedTape();
 }
 function subOf(m){
@@ -747,7 +748,7 @@ function stateCell(m){
   if (m.state !== 'done'){ const qi = queue.findIndex(([x]) => x === m); return `<span class="tg k">${m === polishingNow ? escH(m.step || 'polishing') + '…' : qi >= 0 ? 'line #' + (qi + 1) : 'in line'}</span>`; }
   return '';
 }
-function tagCells(m){ const t = []; if (m.cls){ t.push(`<span class="tg k">${m.cls.kind}</span>`); for (const g of m.cls.tags) t.push(`<span class="tg">${g}</span>`); } if ((m.lyrics || '').trim()) t.push('<span class="tg">✎ notes</span>'); if (m.votes) t.push(`<span class="tg">▲${m.votes}</span>`); if (whichOf(m) === 'orig' && m.state === 'done') t.push('<span class="tg">raw</span>'); return t.join(''); }
+function tagCells(m){ const t = []; { const x = txCache.get(m.id); if (x && x.speech) t.push('<span class="r-tx" data-a="tx" title="Transcript">¶ TX</span>'); } if (m.cls){ t.push(`<span class="tg k">${m.cls.kind}</span>`); for (const g of m.cls.tags) t.push(`<span class="tg">${g}</span>`); } if ((m.lyrics || '').trim()) t.push('<span class="tg">✎ notes</span>'); if (m.votes) t.push(`<span class="tg">▲${m.votes}</span>`); if (whichOf(m) === 'orig' && m.state === 'done') t.push('<span class="tg">raw</span>'); return t.join(''); }
 function drawRows(force){
   const r = listEl.getBoundingClientRect(), top = -r.top, vh = innerHeight, n = shown.length;
   const s = Math.max(0, Math.floor(top / rowH) - 10), e = Math.min(n, Math.ceil((top + vh) / rowH) + 10);
@@ -772,6 +773,7 @@ window.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAni
 window.addEventListener('resize', () => { const h = rowHeight(); if (h !== rowH) render(); else drawRows(true); });
 listEl.addEventListener('click', e => { const el = e.target.closest('[data-a]'), row = e.target.closest('.row'); if (!el || !row) return; const m = memoById.get(row.dataset.id); if (!m) return;
   const a = el.dataset.a;
+  if (a === 'tx'){ if (P.currentKey !== m.id){ tapeMode = false; P.play(m, shown); } DK.hide(); setTimeout(() => syncDock(true, true), 60); return; }
   if (a === 'play'){ tapeMode = false; P.play(m, shown); }
   else if (a === 'fav') toggleFav(m);
   else if (a === 'open'){ if (editMode){ if (picked.has(m.id)) picked.delete(m.id); else picked.add(m.id); drawRows(true); drawSubbar(searchQ()); } else openSheet(m); }
@@ -960,7 +962,17 @@ applyTheme(document.documentElement.dataset.theme || 'original');
 /* archive room + THE TAPE in the app */
 var tapeMode = false, chrono = [], TP = null;
 function drawRoom(){ if (!memos.length){ $('#room').hidden = true; return; } $('#room').hidden = false; const all = memos.map(itOf); AAROOM.drawStats($('#stats'), all, shown.map(itOf)); AAROOM.drawHeat($('#heat'), all, RF);
-  AAROOM.drawChips($('#chips'), shown.map(itOf), RF, {untaggedNote: n => `${n} not tagged yet`}); tagUi(); }
+  AAROOM.drawChips($('#chips'), shown.map(itOf), RF, {untaggedNote: n => `${n} not tagged yet`}); tagUi(); txUi(); drawDistill(); }
+// distill → publish: filter down, pick, publish only those (picks are the same as "Select songs")
+function drawDistill(){ const el = $('#distill'), done = shown.filter(m => m.state === 'done'), nf = done.filter(m => m.fav).length, np = memos.filter(m => picked.has(m.id) && m.state === 'done').length, onArc = done.filter(m => pubMap[m.id]).length;
+  el.innerHTML = `<span class="ds-t">DISTILL → PUBLISH</span><span class="ds-s"><b>1</b><i class="ds-k">filter</i><em>${shown.length.toLocaleString()} in view</em></span>`
+    + `<span class="ds-s"><b>2</b><i class="ds-k">pick</i><button data-d="all"${done.length ? '' : ' disabled'}>all in view (${done.length.toLocaleString()})</button><button data-d="fav"${nf ? '' : ' disabled'}>♥ in view (${nf})</button><button data-d="hand">by hand</button>${np ? '<button data-d="clr">clear</button>' : ''}</span>`
+    + `<span class="ds-s"><b>3</b><button data-d="pub" class="ds-go"${np && !pubRunning ? '' : ' disabled'}>${pubRunning ? 'publishing…' : `publish ${np.toLocaleString()} picked`}</button><em>${onArc.toLocaleString()} in view already public</em></span>`; }
+$('#distill').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const d = b.dataset.d, done = shown.filter(m => m.state === 'done');
+  if (d === 'all' || d === 'fav'){ if (!editMode){ editMode = true; $('#edit').textContent = 'Done selecting'; } picked.clear(); for (const m of done) if (d === 'all' || m.fav) picked.add(m.id); render(); toast(`${picked.size} picked. Publish them in step 3.`); }
+  else if (d === 'hand'){ if (!editMode) setEdit(true); toast('Tick the songs you want, then publish in step 3.'); }
+  else if (d === 'clr'){ picked.clear(); render(); }
+  else if (d === 'pub') publishSongs(memos.filter(m => picked.has(m.id) && m.state === 'done')); });
 function feedTape(){ if (!TP) return; const ok = new Set(shown.map(m => m.id)); chrono = memos.slice().sort((a, b) => recDate(a) - recDate(b));
   for (const m of chrono){ const t = m._tp || (m._tp = {key: m.id}); t.date = recDate(m); t.len = Math.max(0.5, lenOf(m)); t.peaks = m.wave ? tapePeaks(m) : null; t.tags = m.cls ? m.cls.tags : null; t.conf = m.cls ? m.cls.conf : null; t.title = dn(m); t.pass = ok.has(m.id) && m.state !== 'error'; }
   $('#tape').hidden = !memos.length; TP.setItems(chrono.map(m => m._tp)); }
@@ -974,7 +986,8 @@ $('#heat').addEventListener('click', e => { if (AAROOM.heatClick(e, RF)){ AAROOM
 TP = AATAPE.create({host: $('#tape'),
   onSeek: (it, off, play) => { const m = memoById.get(it.key); if (!m) return; tapeMode = true; if (play || !player.paused) P.play(m, chrono.filter(x => x._tp.pass), off); },
   onScrub: it => { if (it) scrubRow(it.key); },
-  now: () => P.currentKey ? {key: P.currentKey, frac: P.isRev() ? 1 - P.frac() : P.frac()} : null });
+  now: () => P.currentKey ? {key: P.currentKey, frac: P.isRev() ? 1 - P.frac() : P.frac()} : null, hits: () => appHits });
+var appHits = null;
 let scrubT = 0; function scrubRow(id){ const now = performance.now(); if (now - scrubT < 120) return; scrubT = now; const i = shown.findIndex(x => x.id === id); if (i < 0) return;
   const hdr = document.querySelector('.top').offsetHeight, y = listEl.getBoundingClientRect().top + scrollY + i * rowH - hdr - 40; window.scrollTo({top: Math.max(0, y)}); setTimeout(() => { drawRows(true); const r = listEl.querySelector(`.row[data-id="${CSS.escape(id)}"]`); if (r) r.classList.add('flash'); }, 30); }
 
@@ -1038,6 +1051,58 @@ async function runTags(){
   })();
 }
 document.addEventListener('click', e => { if (e.target.closest('#tagBtn')){ if (tagState.on){ tagState.on = false; tagUi(); } else runTags(); } });
+
+/* ---------- transcripts on this device (off until you turn them on; Whisper runs in a worker) ---------- */
+const TXDB = 'aa-tx', BUILD_V = '202612091512';
+let txDb = null, txRun = null, txState = {done: 0, total: 0, on: false, load: ''}; const txCache = new Map();
+const txOpen = () => txDb || (txDb = new Promise((res, rej) => { const r = indexedDB.open(TXDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+async function txGetAll(){ const d = await txOpen(); return new Promise(res => { const out = new Map(), c = d.transaction('t').objectStore('t').openCursor(); c.onsuccess = () => { const cu = c.result; if (cu){ out.set(cu.key, cu.value); cu.continue(); } else res(out); }; c.onerror = () => res(out); }); }
+async function txPut(id, v){ const d = await txOpen(); return new Promise(res => { const t = d.transaction('t', 'readwrite'); t.objectStore('t').put(v, id); t.oncomplete = res; t.onerror = res; }); }
+async function loadTx(){ try { const all = await txGetAll(); for (const [k, v] of all) txCache.set(k, v); for (const m of memos) if (txCache.has(m.id)){ m._s = null; } } catch(e){} }
+const txText = m => { const t = txCache.get(m.id); return t && t.speech ? t.text : ''; };
+// words → court-record lines: break on sentence ends, long pauses, or every ~14 words
+function txFromWords(chunks){ const segs = []; let cur = null;
+  for (const c of chunks){ const w = (c.text || '').trim(); if (!w) continue; const [s, e] = c.timestamp || [0, 0]; const st = +s || 0, en = e == null ? st + 0.3 : +e;
+    if (!cur || st - cur.e > 1.2 || cur.w.length >= 14 || /[.?!]$/.test(cur.w[cur.w.length - 1][2])){ cur = {s: Math.round(st * 10) / 10, e: en, t: '', w: []}; segs.push(cur); }
+    cur.w.push([Math.round(st * 100) / 100, Math.round((en - st) * 100) / 100, w]); cur.e = Math.round(en * 10) / 10; }
+  for (const s of segs) s.t = s.w.map(w => w[2]).join(' ');
+  const bad = /^(thank you\.?|thanks for watching!?|you|\.+|♪+|\[.*\]|\(.*\))$/i, good = segs.filter(s => !bad.test(s.t.trim()));
+  const words = good.reduce((a, s) => a + s.w.length, 0), speech = words >= 4;
+  return {model: 'whisper-base (this device)', speech, words: speech ? words : 0, lang: null, text: speech ? good.map(s => s.t).join(' ') : '', segs: speech ? good : []}; }
+let txWorker = null, txWait = new Map();
+function txW(){ if (txWorker) return txWorker; txWorker = new Worker('aa-whisper.js?v=' + BUILD_V, {type: 'module'});
+  txWorker.onmessage = e => { const d = e.data; if (d.type === 'load'){ txState.load = `loading speech model ${Math.round(d.loaded / 1e6)}/${Math.round(d.total / 1e6)} MB`; txUi(); return; }
+    const w = txWait.get(d.id); if (!w) return; txWait.delete(d.id); txState.load = ''; d.type === 'done' ? w.ok(d) : w.no(new Error(d.error)); };
+  txWorker.onerror = e => { for (const w of txWait.values()) w.no(new Error('worker')); txWait.clear(); txWorker = null; };
+  return txWorker; }
+async function pcm16(m){ let b = m.state === 'done' ? await getBlob(m.id + ':master') : null; if (!b) b = await getBlob(m.id + ':orig'); if (!b) throw new Error('no audio');
+  const ab = await b.arrayBuffer(), AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+  const buf = await new Promise((ok, no) => { const r = ac.decodeAudioData(ab, ok, no); if (r && r.then) r.then(ok, no); }); ac.close && ac.close();
+  const n = Math.max(1600, Math.ceil(buf.duration * 16000)), oc = new OfflineAudioContext(1, n, 16000), src = oc.createBufferSource(); src.buffer = buf; src.connect(oc.destination); src.start();
+  return (await oc.startRendering()).getChannelData(0); }
+async function transcribe(m){ const pcm = await pcm16(m), id = m.id + ':' + Date.now();
+  const r = await new Promise((ok, no) => { txWait.set(id, {ok, no}); txW().postMessage({id, pcm}, [pcm.buffer]); });
+  const t = txFromWords(r.chunks); t.id = m.id; t.at = Date.now(); return t; }
+// only memos that might have words in them (skip ones the sound tagger heard as pure instrument/silence)
+const txWorth = m => m.state === 'done' && !txCache.has(m.id) && (!m.cls || m.cls.tags.includes('speech') || m.cls.tags.includes('singing') || (m.cls.conf && ((m.cls.conf.speech || 0) > .05 || (m.cls.conf.singing || 0) > .03)));
+function txUi(){ const b = document.getElementById('txBtn'); if (!b) return; const left = memos.filter(txWorth).length, have = [...txCache.values()].filter(t => t.speech).length;
+  b.hidden = !memos.length; b.textContent = txState.on ? `${txState.load || `transcribing ${txState.done}/${txState.total}`} · pause` : left ? `¶ transcribe all (${left.toLocaleString()} · 55 MB model, once, on this device)` : `¶ ${have.toLocaleString()} transcripts`; b.disabled = !txState.on && !left; }
+async function runTx(){
+  if (txRun) return; txState.on = true; try { localStorage.setItem('aa_tx_on', '1'); } catch(e){}
+  txRun = (async () => { const todo = memos.filter(txWorth).sort((a, b) => recDate(b) - recDate(a)); txState.total = todo.length; txState.done = 0; txUi();
+    for (const m of todo){ if (!txState.on) break; if (polishingNow === m) await new Promise(r => setTimeout(r, 1500));
+      try { const t = await transcribe(m); await txPut(m.id, t); txCache.set(m.id, t); m._s = null; if (P.currentKey === m.id) syncDock(true); }
+      catch(e){ if (!txCache.size && txState.done === 0){ toast('Couldn’t load the speech model. Check your connection and try again.'); break; } }
+      txState.done++; txUi(); scheduleRender(); }
+    txState.on = false; txState.load = ''; txRun = null; txUi(); render(); })(); }
+document.addEventListener('click', e => { if (e.target.closest('#txBtn')){ if (txState.on){ txState.on = false; try { localStorage.setItem('aa_tx_on', '0'); } catch(e){} txUi(); } else runTx(); } });
+// the court-record dock follows whatever is playing
+const DK = AATX.dock({ now: () => P.currentKey ? {key: P.currentKey, t: P.posSec()} : null,
+  onSeek: (k, t) => { if (P.currentKey === k && P.seekSec(t)) return; const m = memoById.get(k); if (m){ tapeMode = false; P.play(m, shown, t); } },
+  follow: () => syncDock(true) });
+function syncDock(force, open){ const k = P.currentKey; if (!k || (DK.closed() && !force)) return; if (k === DK.key() && !force) return;
+  const t = txCache.get(k), m = memoById.get(k); if (!t || !t.speech){ if (!force) DK.hide(); else if (m) toast(t ? 'No words heard in this one.' : 'Not transcribed yet. Use “transcribe all” in the archive room.'); return; }
+  DK.show(k, m ? dn(m) : '', t, {open}); DK.setQuery(searchQ()); }
 
 /* ---------- downloads with the deck's speed / pitch / reverse baked in ---------- */
 const fxNow = () => { const s = P.settings; return {rev: s.rev, speed: s.speed, pitch: s.pitch, hold: s.hold}; };
@@ -1303,8 +1368,8 @@ async function shrinkOld(){ // one at a time, only while nothing is being polish
     for (const m of memos) if (m.state!=='done' && m.state!=='error'){
       if (keys ? keys.has(m.id+':orig') : true){ queue.push([m, null]); }
       else { m.state = 'error'; m.missing = true; m.error = 'Audio missing. Import the file again to fill it in.'; delete m.step; try { await putMemo(strip(m)); } catch(e){} } }
-    await loadNotes(); await loadTags();
-    render(); tagUi(); try { if (localStorage.getItem('aa_autotag') === '1') setTimeout(runTags, 4000); } catch(e){}
+    await loadNotes(); await loadTags(); await loadTx();
+    render(); tagUi(); try { if (localStorage.getItem('aa_autotag') === '1') setTimeout(runTags, 4000); if (localStorage.getItem('aa_tx_on') === '1') setTimeout(runTx, 9000); } catch(e){}
     run(); drawProg();
     // one-time tidying for older saves (each memo only once, then flagged)
     for (const m of memos) if (!m.hash){ try { const b = await getBlob(m.id+':orig'); if (b){ m.hash = await fingerprint(await b.arrayBuffer()); putMemo(strip(m)); } } catch(e){} }

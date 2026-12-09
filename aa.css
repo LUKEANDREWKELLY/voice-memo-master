@@ -203,3 +203,14 @@ input[type=range]::-moz-range-thumb{width:8px;height:14px;background:var(--ink);
 .txd-e{padding:6px 10px;font:11px var(--mono);color:var(--muted)}
 .r-tx{font:9px var(--mono);color:var(--acc);margin-right:4px;cursor:pointer;border:1px solid var(--acc);padding:0 3px;vertical-align:1px}
 @media (max-width:760px){.txd-b{max-height:38vh}.txd-l{grid-template-columns:42px 1fr}.txd-n{display:none}.txd-l{font-size:13px;line-height:19px}}
+/* distill → publish strip */
+.distill{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--grid);background:var(--cell2);font-size:10px}
+.distill:empty{display:none}
+.ds-t{background:var(--acc);color:var(--accink);font:700 9.5px/22px var(--mono);letter-spacing:.08em;padding:0 8px}
+.ds-s{display:flex;align-items:stretch;border-right:1px solid var(--grid)}
+.ds-s b{font:700 10px/22px var(--mono);background:var(--head);color:var(--ink);padding:0 6px;border-right:1px solid var(--grid)}
+.ds-s em{font:normal 10px/22px var(--mono);color:var(--muted);padding:0 6px}
+.ds-s button{border:none;border-right:1px solid var(--grid);font-size:10px;min-height:22px;padding:0 8px;background:transparent}
+.ds-s button.ds-go:not(:disabled){background:var(--acc);color:var(--accink);font-weight:700}
+.ds-k{font:normal 700 9.5px/22px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:0 6px;color:var(--ink)}
+@media (min-width:761px){.txd-b{max-height:min(30vh,240px)}}
