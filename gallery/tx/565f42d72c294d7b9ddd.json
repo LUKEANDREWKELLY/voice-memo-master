@@ -1,0 +1,1 @@
+{"id":"565f42d72c294d7b9ddd","lang":"en","model":"whisper-small","speech":true,"words":6,"text":"What's your fault? What's your fault?","segs":[{"s":8.3,"e":9.7,"t":"What's your fault?","w":[[8.3,0.86,"What's"],[9.16,0.1,"your"],[9.26,0.42,"fault?"]]},{"s":9.7,"e":10.1,"t":"What's your fault?","w":[[9.68,0.44,"What's"],[10.12,0.0,"your"],[10.12,0.0,"fault?"]]}]}
