@@ -1,5 +1,35 @@
 [
 {
+"sha": "2c7b78b",
+"date": "2026-12-09T19:52:28-05:00",
+"msg": "Peeling the vocals off 40 more songs"
+},
+{
+"sha": "1721470",
+"date": "2026-12-09T19:50:49-05:00",
+"msg": "Themes refreshed from all 824 transcripts: 30 themes, keeping Luke's named themes where they still fit"
+},
+{
+"sha": "bc4452a",
+"date": "2026-12-09T19:33:18-05:00",
+"msg": "Every song now has its words written out: 824 of 824 transcribed, 356 have words you can read and search"
+},
+{
+"sha": "02a3d5f",
+"date": "2026-12-09T19:26:43-05:00",
+"msg": "Writing down the words: 800 of 824 songs transcribed so far (344 with words in them)"
+},
+{
+"sha": "a667b45",
+"date": "2026-12-09T18:36:33-05:00",
+"msg": "Writing down the words: 701 of 824 songs transcribed so far (310 with words in them)"
+},
+{
+"sha": "4036523",
+"date": "2026-12-09T17:31:18-05:00",
+"msg": "Build log data"
+},
+{
 "sha": "b475206",
 "date": "2026-12-09T17:31:15-05:00",
 "msg": "Peeling the vocals off 30 more songs"
@@ -967,36 +997,6 @@
 {
 "sha": "43e7aa7",
 "date": "2026-09-26T22:45:42-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "d65cca7",
-"date": "2026-09-26T22:45:42-04:00",
-"msg": "Downloads now sound exactly like what you hear: reverse, speed and pitch get baked right into the file (and the name says so). Plus a download button up in the now-playing bar"
-},
-{
-"sha": "d36dba5",
-"date": "2026-09-26T22:45:10-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "13de894",
-"date": "2026-09-26T22:45:10-04:00",
-"msg": "Drop songs anywhere (whole folders too), a clear count of added vs skipped after every upload, and an Undo button when you rename a song"
-},
-{
-"sha": "7a67a93",
-"date": "2026-09-26T22:41:49-04:00",
-"msg": "Build log data"
-},
-{
-"sha": "03a55aa",
-"date": "2026-09-26T22:41:49-04:00",
-"msg": "New Just added sort: fresh uploads jump straight to the top with a note saying so, and Newest is now Newest rec. since it goes by the day you recorded it"
-},
-{
-"sha": "e8269a3",
-"date": "2026-09-26T22:39:28-04:00",
 "msg": "Build log data"
 }
 ]
