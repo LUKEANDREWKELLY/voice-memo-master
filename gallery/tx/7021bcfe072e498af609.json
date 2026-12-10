@@ -1,0 +1,1 @@
+{"id":"7021bcfe072e498af609","lang":"en","model":"whisper-small","speech":true,"words":4,"text":"I hear some light.","segs":[{"s":0.0,"e":2.2,"t":"I hear some light.","w":[[0.0,0.92,"I"],[0.92,0.84,"hear"],[1.76,0.2,"some"],[1.96,0.22,"light."]]}]}

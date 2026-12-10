@@ -1,0 +1,1 @@
+{"id":"ec0e22617a9334c7e892","lang":"en","model":"whisper-small","speech":true,"words":4,"text":"One, two, three, four.","segs":[{"s":2.9,"e":6.1,"t":"One, two, three, four.","w":[[2.92,0.84,"One,"],[4.06,0.32,"two,"],[4.5,0.72,"three,"],[5.62,0.44,"four."]]}]}
