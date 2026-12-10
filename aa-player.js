@@ -8,7 +8,8 @@ const LS = 'aa_fx', AN_LS = 'aa_an', OPEN_LS = 'aa_rack3';
 const DEF = {speed:1, hold:true, pitch:0, rev:false, loop:'off', loopN:3, shuffle:false, start:'begin', trim:false,
              loud:0, norm:true, warmth:0, sparkle:0, tape:false, phone:false, dice:false, eqLo:false, eqHi:false, eqWarm:false, eqAir:false};
 // one-tap EQ (live, before TAPE/PHONE): LOW CUT = highpass 120 Hz · HIGH CUT = lowpass 6 kHz · WARM = +4 dB low shelf 180 Hz with a gentle 9 kHz roll-off · AIR = +4 dB high shelf 8 kHz
-const EQ = {lo:120, hi:6000, warmHz:180, warmDb:4, warmCut:9000, airHz:8000, airDb:4};
+// strong on purpose: phone and laptop speakers barely play the low end, so gentle EQ is inaudible there
+const EQ = {lo:300, loQ:0.9, hi:2500, warmHz:250, warmDb:8, warmCutHz:5000, warmCutDb:-6, airHz:6000, airDb:9, airLoHz:300, airLoDb:-3};
 const MODE_KEYS = ['speed','hold','pitch','rev','loop','loopN','shuffle','start','trim'];
 const PRESETS = [
   {id:'normal',  label:'Normal',    hint:'Plays straight through, untouched', set:{}},
@@ -152,9 +153,9 @@ function create(opt){
       const hs = hissNode(actx, 2, 0.020); n.tHiss = actx.createGain(); n.tHiss.gain.value = 0; hs.output.connect(n.tHiss);
       const tBus = actx.createGain();
       const top = Math.min(20000, actx.sampleRate * 0.45);
-      n.eLo = bq(actx,'highpass',10,0.707); n.eHi = bq(actx,'lowpass',top,0.707); n.eWb = bq(actx,'lowshelf',EQ.warmHz,0.707,0); n.eWc = bq(actx,'lowpass',top,0.5); n.eAir = bq(actx,'highshelf',EQ.airHz,0.707,0); n.eTop = top;
-      src.connect(n.warm).connect(n.spark).connect(n.eLo).connect(n.eHi).connect(n.eWb).connect(n.eWc).connect(n.eAir);
-      n.eAir.connect(n.tDry).connect(tBus); n.eAir.connect(tp.input); tp.output.connect(n.tWet).connect(tBus); n.tHiss.connect(tBus);
+      n.eLo = bq(actx,'highpass',10,EQ.loQ); n.eHi = bq(actx,'lowpass',top,0.707); n.eWb = bq(actx,'lowshelf',EQ.warmHz,0.707,0); n.eWc = bq(actx,'highshelf',EQ.warmCutHz,0.707,0); n.eAir = bq(actx,'highshelf',EQ.airHz,0.707,0); n.eAb = bq(actx,'lowshelf',EQ.airLoHz,0.707,0); n.eTop = top;
+      src.connect(n.warm).connect(n.spark).connect(n.eLo).connect(n.eHi).connect(n.eWb).connect(n.eWc).connect(n.eAir).connect(n.eAb);
+      n.eAb.connect(n.tDry).connect(tBus); n.eAb.connect(tp.input); tp.output.connect(n.tWet).connect(tBus); n.tHiss.connect(tBus);
       n.pDry = actx.createGain(); n.pWet = actx.createGain(); n.pWet.gain.value = 0; const ph = phoneNodes(actx), pm = actx.createGain(); pm.gain.value = Math.pow(10, 5/20);
       n.norm = actx.createGain(); n.vol = actx.createGain();
       tBus.connect(n.pDry).connect(n.norm); tBus.connect(ph.input); ph.output.connect(pm).connect(n.pWet).connect(n.norm);
@@ -173,7 +174,7 @@ function create(opt){
   function applySound(){
     if (!actx) return; const k = tone(), now = actx.currentTime, set = (p, v) => p.setTargetAtTime(v, now, 0.03);
     set(n.warm.gain, k.warmth); set(n.spark.gain, k.sparkle);
-    set(n.eLo.frequency, S.eqLo ? EQ.lo : 10); set(n.eHi.frequency, S.eqHi ? EQ.hi : n.eTop); set(n.eWb.gain, S.eqWarm ? EQ.warmDb : 0); set(n.eWc.frequency, S.eqWarm ? EQ.warmCut : n.eTop); set(n.eAir.gain, S.eqAir ? EQ.airDb : 0);
+    set(n.eLo.frequency, S.eqLo ? EQ.lo : 10); set(n.eHi.frequency, S.eqHi ? EQ.hi : n.eTop); set(n.eWb.gain, S.eqWarm ? EQ.warmDb : 0); set(n.eWc.gain, S.eqWarm ? EQ.warmCutDb : 0); set(n.eAir.gain, S.eqAir ? EQ.airDb : 0); set(n.eAb.gain, S.eqAir ? EQ.airLoDb : 0);
     set(n.tDry.gain, k.tape ? 0 : 1); set(n.tWet.gain, k.tape ? 1 : 0); set(n.tHiss.gain, k.tape ? 1 : 0);
     set(n.pDry.gain, k.phone ? 0 : 1); set(n.pWet.gain, k.phone ? 1 : 0);
     const g = normDb(); set(n.norm.gain, Math.pow(10, g / 20)); set(n.vol.gain, Math.pow(10, k.loud / 20));
@@ -465,7 +466,7 @@ function create(opt){
       <div class="aa-c" data-ck="warmth"><div class="aa-ch">Warmth<output data-o="warmth"></output></div><div class="aa-cb"><input type="range" data-k="warmth" min="-9" max="9" step="0.5" aria-label="Warmth"></div></div>
       <div class="aa-c" data-ck="sparkle"><div class="aa-ch">Sparkle<output data-o="sparkle"></output></div><div class="aa-cb"><input type="range" data-k="sparkle" min="-9" max="9" step="0.5" aria-label="Sparkle"></div></div>
       <div class="aa-c" data-ck="tape,phone"><div class="aa-ch">Color</div><div class="aa-cb seg"><button data-tog="tape" title="Worn old cassette: boxy, fuzzy, wobbly, hissy">Tape</button><button data-tog="phone" title="Clear and punchy on phone speakers">Phone</button></div></div>
-      <div class="aa-c s2 aa-eq" data-ck="eqLo,eqHi,eqWarm,eqAir"><div class="aa-ch">EQ<output>tap to stack</output></div><div class="aa-cb seg" role="group" aria-label="EQ"><button data-tog="eqLo" title="LOW CUT: rolls off rumble, wind and handling thumps below 120 Hz">Low cut</button><button data-tog="eqHi" title="HIGH CUT: rounds off hiss and harsh highs above 6 kHz">High cut</button><button data-tog="eqWarm" title="WARM: +4 dB of body around 180 Hz and a gentle top roll-off">Warm</button><button data-tog="eqAir" title="AIR: +4 dB of shimmer above 8 kHz">Air</button></div></div>
+      <div class="aa-c s2 aa-eq" data-ck="eqLo,eqHi,eqWarm,eqAir"><div class="aa-ch">EQ<output>tap to stack</output></div><div class="aa-cb seg" role="group" aria-label="EQ"><button data-tog="eqLo" title="LOW CUT: takes out everything below 300 Hz, thin like a small radio">Low cut</button><button data-tog="eqHi" title="HIGH CUT: muffled, like through a wall: nothing above 2.5 kHz">High cut</button><button data-tog="eqWarm" title="WARM: big low end (+8 dB below 250 Hz) and softer highs (−6 dB above 5 kHz)">Warm</button><button data-tog="eqAir" title="AIR: bright, sparkly top (+9 dB above 6 kHz) with a touch less low end">Air</button></div></div>
       <div class="aa-c" data-ck="dice"><div class="aa-ch">Random</div><div class="aa-cb seg"><button data-tog="dice" title="A random sound for every song">Dice</button></div></div>
       <div class="aa-c"><div class="aa-ch">Everything</div><div class="aa-cb seg"><button class="aa-reset" data-a="reset">Reset all</button></div></div>
     </div></section>
