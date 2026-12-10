@@ -6,7 +6,9 @@
 'use strict';
 const LS = 'aa_fx', AN_LS = 'aa_an', OPEN_LS = 'aa_rack3';
 const DEF = {speed:1, hold:true, pitch:0, rev:false, loop:'off', loopN:3, shuffle:false, start:'begin', trim:false,
-             loud:0, norm:true, warmth:0, sparkle:0, tape:false, phone:false, dice:false};
+             loud:0, norm:true, warmth:0, sparkle:0, tape:false, phone:false, dice:false, eqLo:false, eqHi:false, eqWarm:false, eqAir:false};
+// one-tap EQ (live, before TAPE/PHONE): LOW CUT = highpass 120 Hz · HIGH CUT = lowpass 6 kHz · WARM = +4 dB low shelf 180 Hz with a gentle 9 kHz roll-off · AIR = +4 dB high shelf 8 kHz
+const EQ = {lo:120, hi:6000, warmHz:180, warmDb:4, warmCut:9000, airHz:8000, airDb:4};
 const MODE_KEYS = ['speed','hold','pitch','rev','loop','loopN','shuffle','start','trim'];
 const PRESETS = [
   {id:'normal',  label:'Normal',    hint:'Plays straight through, untouched', set:{}},
@@ -38,7 +40,7 @@ function clean(s){
   s.loud = Math.round(clamp(+s.loud || 0, -24, 18) * 2) / 2; s.warmth = Math.round(clamp(+s.warmth || 0, -9, 9) * 2) / 2; s.sparkle = Math.round(clamp(+s.sparkle || 0, -9, 9) * 2) / 2;
   s.loopN = clamp(Math.round(+s.loopN || 3), 2, 9); if (!/^(off|n|song)$/.test(s.loop)) s.loop = 'off';
   if (!/^(begin|middle|random|catchy)$/.test(s.start)) s.start = 'begin';
-  for (const k of ['hold','rev','shuffle','trim','norm','tape','phone','dice']) s[k] = !!s[k];
+  for (const k of ['hold','rev','shuffle','trim','norm','tape','phone','dice','eqLo','eqHi','eqWarm','eqAir']) s[k] = !!s[k];
   return s;
 }
 
@@ -149,7 +151,10 @@ function create(opt){
       const tp = tapeNodes(actx); tp.post.gain.value = Math.pow(10, 7/20);
       const hs = hissNode(actx, 2, 0.020); n.tHiss = actx.createGain(); n.tHiss.gain.value = 0; hs.output.connect(n.tHiss);
       const tBus = actx.createGain();
-      src.connect(n.warm).connect(n.spark); n.spark.connect(n.tDry).connect(tBus); n.spark.connect(tp.input); tp.output.connect(n.tWet).connect(tBus); n.tHiss.connect(tBus);
+      const top = Math.min(20000, actx.sampleRate * 0.45);
+      n.eLo = bq(actx,'highpass',10,0.707); n.eHi = bq(actx,'lowpass',top,0.707); n.eWb = bq(actx,'lowshelf',EQ.warmHz,0.707,0); n.eWc = bq(actx,'lowpass',top,0.5); n.eAir = bq(actx,'highshelf',EQ.airHz,0.707,0); n.eTop = top;
+      src.connect(n.warm).connect(n.spark).connect(n.eLo).connect(n.eHi).connect(n.eWb).connect(n.eWc).connect(n.eAir);
+      n.eAir.connect(n.tDry).connect(tBus); n.eAir.connect(tp.input); tp.output.connect(n.tWet).connect(tBus); n.tHiss.connect(tBus);
       n.pDry = actx.createGain(); n.pWet = actx.createGain(); n.pWet.gain.value = 0; const ph = phoneNodes(actx), pm = actx.createGain(); pm.gain.value = Math.pow(10, 5/20);
       n.norm = actx.createGain(); n.vol = actx.createGain();
       tBus.connect(n.pDry).connect(n.norm); tBus.connect(ph.input); ph.output.connect(pm).connect(n.pWet).connect(n.norm);
@@ -168,10 +173,11 @@ function create(opt){
   function applySound(){
     if (!actx) return; const k = tone(), now = actx.currentTime, set = (p, v) => p.setTargetAtTime(v, now, 0.03);
     set(n.warm.gain, k.warmth); set(n.spark.gain, k.sparkle);
+    set(n.eLo.frequency, S.eqLo ? EQ.lo : 10); set(n.eHi.frequency, S.eqHi ? EQ.hi : n.eTop); set(n.eWb.gain, S.eqWarm ? EQ.warmDb : 0); set(n.eWc.frequency, S.eqWarm ? EQ.warmCut : n.eTop); set(n.eAir.gain, S.eqAir ? EQ.airDb : 0);
     set(n.tDry.gain, k.tape ? 0 : 1); set(n.tWet.gain, k.tape ? 1 : 0); set(n.tHiss.gain, k.tape ? 1 : 0);
     set(n.pDry.gain, k.phone ? 0 : 1); set(n.pWet.gain, k.phone ? 1 : 0);
     const g = normDb(); set(n.norm.gain, Math.pow(10, g / 20)); set(n.vol.gain, Math.pow(10, k.loud / 20));
-    const boost = g + k.loud > 0 || k.warmth > 0 || k.sparkle > 0 || k.tape || k.phone, T = -1, R = 20;   // brickwall-ish limiter only while boosting
+    const boost = g + k.loud > 0 || k.warmth > 0 || k.sparkle > 0 || k.tape || k.phone || S.eqWarm || S.eqAir, T = -1, R = 20;   // brickwall-ish limiter only while boosting
     n.lim.threshold.value = boost ? T : 0; n.lim.ratio.value = boost ? R : 1;
     n.trim.gain.value = boost ? Math.pow(Math.pow(10, (T + (0 - T) / R) / 20), 0.6) : 1;
   }
@@ -243,6 +249,8 @@ function create(opt){
   async function play(t, from, at){
     unlock(); graph();
     if (from) lastList = from;
+    if (LP.on){ if (cur && key(cur) === key(t) && at == null){ lpToggle(); return; } loopOff(false); }
+    if (cur && key(cur) !== key(t)) lpCancel();
     if (cur && key(cur) === key(t)){ if (at != null && isFinite(audio.duration)){ try { audio.currentTime = clamp(at, 0, audio.duration - 0.05); } catch(e){} if (audio.paused) audio.play().catch(() => {}); posState(); return; } if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
     const myTok = ++tok; cur = t; curKey = key(t); pass = 0; an = null; ending = false; loading = myTok;
     roll = S.dice ? {loud: pick(-3, 6), warmth: pick(-4, 4), sparkle: pick(-4, 4), tape: Math.random() < 0.5, phone: Math.random() < 0.25} : null;
@@ -278,6 +286,7 @@ function create(opt){
     return order;
   }
   function step(dir){
+    if (LP.on) loopOff(false);
     const l = ordered(list().filter(canP)); if (!l.length) return;
     let i = cur ? l.findIndex(x => key(x) === curKey) : -1;
     if (i < 0 && cur && dir > 0 && !S.shuffle){ i = -1; }
@@ -286,25 +295,116 @@ function create(opt){
     play(nx);
   }
   function next(){ step(1); }
-  function prev(){ if (cur && audio.currentTime - seg.a > 3){ pass = 0; seekStart(); return; } step(-1); }
+  function prev(){ if (LP.on) loopOff(false); if (cur && audio.currentTime - seg.a > 3){ pass = 0; seekStart(); return; } step(-1); }
   function passEnd(){
     if (ending || !cur || audio.src === SILENT) return; ending = true; setTimeout(() => ending = false, 400);
     pass++; const N = S.loop === 'song' ? Infinity : S.loop === 'n' ? S.loopN : 1;
     if (pass < N){ seekStart(); audio.play().catch(() => {}); changed(); return; }
     next();
   }
+
+  /* ---------- LOOP: the longest catchy stretch that loops cleanly, played gaplessly forever ----------
+     decode (first ~6 min of long files) -> AALOOP.findLoops (beats + self-similarity, in a Worker) -> fine-tune the seam on the
+     full-rate audio -> two AudioBufferSourceNodes: the stretch once as recorded, then a looping copy whose head is crossfaded
+     with what follows the end, both started on the audio clock, so every pass lands on the exact sample. */
+  const LPS = 'aa_sloop', LP_MAX = 360, LP_FULL = 420;
+  let lpCache = lsGet(LPS, {});
+  const LP = {on: false, busy: 0, playing: false, res: null, ck: '', idx: 0, dec: null, bufs: null, srcs: [], g: null, t0: 0, rate: 1, phase: 0, seg: null, tk: null};
+  const lpSave = () => { const ks = Object.keys(lpCache); if (ks.length > 500) ks.slice(0, ks.length - 500).forEach(k => delete lpCache[k]); lsSet(LPS, lpCache); };
+  const isPaused = () => LP.on ? !LP.playing : audio.paused;
+  const lpRate = () => S.hold ? 1 : S.speed;   // vari-speed carries over; held speed plays the loop at its real tempo
+  async function lpBytes(src, frac){   // the whole file, or about the first `frac` of it (enough for the first ~6 min)
+    if (src.blob) return (frac < 1 ? src.blob.slice(0, Math.ceil(src.blob.size * frac) + 65536) : src.blob).arrayBuffer();
+    const r = await fetch(src.url); if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (frac >= 1) return r.arrayBuffer();
+    if (!r.body || !r.body.getReader) throw new Error('long');
+    const len = +r.headers.get('content-length') || 0, cap = len ? Math.ceil(len * frac) + 65536 : 9e6, rd = r.body.getReader(), parts = []; let got = 0;
+    while (got < cap){ const x = await rd.read(); if (x.done) break; parts.push(x.value); got += x.value.length; }
+    try { rd.cancel(); } catch(e){}
+    const out = new Uint8Array(got); let o = 0; for (const q of parts){ out.set(q, o); o += q.length; } return out.buffer;
+  }
+  async function lpDecode(ck, src, d){
+    if (LP.dec && LP.dec.ck === ck) return LP.dec;
+    LP.dec = null; const frac = d > LP_FULL ? LP_MAX / d : 1;
+    const ab = await lpBytes(src, frac);
+    const buf = await new Promise((ok, no) => { const r = actx.decodeAudioData(ab, ok, no); if (r && r.then) r.then(ok, no); });
+    return LP.dec = {ck, buf, partial: frac < 1};
+  }
+  let lpW = null;
+  function lpAnalyze(y, fs){
+    if (lpW === null){ try { lpW = new Worker(URL.createObjectURL(new Blob(['const L=(' + AALOOP.core.toString() + ')();onmessage=e=>{let r;try{r=L.findLoops(e.data.y,e.data.fs,{})}catch(x){r={loops:[],why:String(x)}}postMessage({id:e.data.id,r})}'], {type: 'text/javascript'}))); } catch(e){ lpW = false; } }
+    if (!lpW) return Promise.resolve(AALOOP.findLoops(y, fs, {}));
+    return new Promise(res => { const id = Math.random(), w = lpW;
+      const h = e => { if (e.data.id !== id) return; w.removeEventListener('message', h); res(e.data.r); };
+      w.addEventListener('message', h); w.onerror = () => { w.removeEventListener('message', h); lpW = false; res(AALOOP.findLoops(y, fs, {})); };
+      w.postMessage({id, y, fs}); });
+  }
+  const talkyTrack = t => { const x = (opt.voiceOf ? opt.voiceOf(t) : t) || {}; return voiceClass(x) === 'voice' && !((x.tags || []).includes('singing')) || ['spoken', 'memoir'].includes(x && x.kind); };
+  async function loopOn(idx){
+    if (!cur){ opt.toast && opt.toast('Play a song first, then press LOOP.'); return; }
+    graph(); if (!actx){ opt.toast && opt.toast('LOOP needs Web Audio, which this browser doesn’t have.'); return; }
+    if (!window.AALOOP){ opt.toast && opt.toast('LOOP is still loading. Try again in a second.'); return; }
+    const t = cur, myTok = tok, busy = ++LP.busy; deck.classList.add('lp-busy'); say('LOOP · listening for the catchiest part…');
+    try {
+      const src = await opt.resolve(t); if (!src) throw new Error('none');
+      const ck = anKey(curKey, src.tag) + '|L' + AALOOP.VER, d = isFinite(audio.duration) && audio.duration ? audio.duration : +((src.hints || {}).d) || 0;
+      const dec = await lpDecode(ck, src, d); if (busy !== LP.busy || myTok !== tok) return;
+      let res = lpCache[ck];
+      if (!res){ const b = dec.buf, chs = []; for (let c = 0; c < b.numberOfChannels; c++) chs.push(b.getChannelData(c));
+        const m = AALOOP.monoDown(chs, b.sampleRate, LP_MAX); const r = await lpAnalyze(m.y, m.fs); if (busy !== LP.busy || myTok !== tok) return;
+        const r3 = v => Math.round(v * 1000) / 1000; res = {l: (r.loops || []).map(l => [r3(l.a), r3(l.b), l.seam, l.beats]), bpm: r.bpm, i: 0}; lpCache[ck] = res; lpSave(); }
+      if (!res.l.length){ opt.toast && opt.toast('No clean loop in this one: it’s too short or too quiet.'); return; }
+      LP.res = res; LP.ck = ck; LP.tk = curKey; LP.idx = ((idx == null ? res.i || 0 : idx) % res.l.length + res.l.length) % res.l.length; res.i = LP.idx; lpSave();
+      lpBuild(); lpStart(null);
+      const l = res.l[LP.idx], msg = `LOOP ${fmt(l[0])}–${fmt(l[1])}` + (res.l.length > 1 ? ` · loop ${LP.idx + 1} of ${res.l.length}` : '') + (res.bpm ? ` · ~${Math.round(res.bpm)} BPM` : '');
+      opt.toast && opt.toast(talkyTrack(t) ? msg + '. Mostly talking, so this is its steadiest stretch.' : msg + (dec.partial ? '. Picked from the first 6 minutes.' : ''));
+    } catch(e){ opt.toast && opt.toast('LOOP couldn’t open this recording, so it keeps playing normally.'); }
+    finally { if (busy === LP.busy){ deck.classList.remove('lp-busy'); say(''); } }
+  }
+  function lpBuild(){   // two buffers: the stretch as recorded, and the looping copy with its head crossfaded into what follows the end
+    const l = LP.res.l[LP.idx], buf = LP.dec.buf, sr = buf.sampleRate, nc = buf.numberOfChannels;
+    const s = AALOOP.refineSeam(buf.getChannelData(0), sr, l[0], l[1]), L = Math.max(1, s.B - s.A);
+    const intro = actx.createBuffer(nc, L, sr), body = actx.createBuffer(nc, L, sr);
+    for (let c = 0; c < nc; c++){ const ch = buf.getChannelData(c); intro.getChannelData(c).set(ch.subarray(s.A, s.B)); body.getChannelData(c).set(AALOOP.loopBody(ch, s.A, s.B, s.X, s.r)); }
+    LP.bufs = {intro, body}; LP.seg = {a: s.A / sr, b: s.B / sr, L: L / sr};
+  }
+  function lpKill(fade){ const old = LP.srcs; LP.srcs = []; if (!old.length || !actx) return; const now = actx.currentTime, g = LP.g.gain;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + (fade || 0.03)); old.forEach(x => { try { x.stop(now + (fade || 0.03) + 0.01); } catch(e){} }); }
+  function lpStart(phase){   // phase null: from the top of the loop
+    lpKill(0.03); graph(); if (!LP.g){ LP.g = actx.createGain(); LP.g.connect(n.warm); }
+    if (!audio.paused){ LP.quiet = true; audio.pause(); LP.quiet = false; }
+    const rate = LP.rate = lpRate(), now = actx.currentTime + 0.06, g = LP.g.gain, mk = (b, lp) => { const x = actx.createBufferSource(); x.buffer = b; x.loop = lp; x.playbackRate.value = rate; x.connect(LP.g); return x; };
+    g.cancelScheduledValues(now); g.setValueAtTime(0, now); g.linearRampToValueAtTime(1, now + 0.015);
+    if (phase == null){ const a = mk(LP.bufs.intro, false), b = mk(LP.bufs.body, true); a.start(now); b.start(now + LP.bufs.intro.length / LP.bufs.intro.sampleRate / rate); LP.srcs = [a, b]; LP.t0 = now; }
+    else { const b = mk(LP.bufs.body, true); b.start(now, phase); LP.srcs = [b]; LP.t0 = now - phase / rate; }
+    LP.on = true; LP.playing = true; deck.classList.add('looping'); changed(); meta();
+  }
+  function lpPos(){ if (!LP.on || !LP.seg) return 0; const L = LP.seg.L; let e = LP.playing ? (actx.currentTime - LP.t0) * LP.rate : LP.phase; e = ((e % L) + L) % L; return LP.seg.a + e; }
+  function lpPause(){ if (!LP.on || !LP.playing) return; LP.phase = lpPos() - LP.seg.a; lpKill(0.02); LP.playing = false; changed(); meta(); }
+  function lpResume(){ if (!LP.on || LP.playing) return; graph(); lpStart(LP.phase); }
+  function lpToggle(){ if (LP.playing) lpPause(); else lpResume(); }
+  function loopOff(resume){   // back to the normal player, right where the loop was
+    if (!LP.on) return; const pos = lpPos(), was = LP.playing; LP.busy++; lpKill(0.04); LP.on = false; LP.playing = false; deck.classList.remove('looping', 'lp-busy');
+    const d = audio.duration; if (isFinite(d) && d){ try { audio.currentTime = clamp(srcRev ? d - pos : pos, 0, d - 0.05); } catch(e){} }
+    if (resume && was) audio.play().catch(() => {}); changed(); drawSeek(); meta();
+  }
+  function lpCancel(){ LP.busy++; LP.dec = null; deck.classList.remove('lp-busy'); if (busyMsg.startsWith('LOOP')) say(''); }
+  function loopPress(){ if (LP.on) loopOff(true); else if (!deck.classList.contains('lp-busy')) loopOn(null); }
+  function loopNext(){ if (!LP.on || !LP.res || LP.res.l.length < 2) return; LP.idx = (LP.idx + 1) % LP.res.l.length; LP.res.i = LP.idx; lpSave(); lpBuild(); lpStart(null);
+    const l = LP.res.l[LP.idx]; opt.toast && opt.toast(`Loop ${LP.idx + 1} of ${LP.res.l.length}: ${fmt(l[0])}–${fmt(l[1])}`); }
+  function lpSeekTo(tt){ if (tt >= LP.seg.a && tt < LP.seg.b){ lpStart(tt - LP.seg.a); return true; } return false; }
   function toggle(){
-    graph();
+    graph(); if (LP.on){ lpToggle(); return; }
     if (cur){ if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
     const l = list().filter(canP); if (!l.length) return;
     play(S.shuffle ? ordered(l)[0] : l[0]);
   }
-  function stop(){ tok++; audio.pause(); cur = null; curKey = null; changed(); meta(); }
+  function stop(){ loopOff(false); lpCancel(); tok++; audio.pause(); cur = null; curKey = null; changed(); meta(); }
   function forget(k){ if (curKey === k) stop(); if (decoded && decoded.key.startsWith(k)) decoded = null; }
   audio.addEventListener('ended', passEnd);
   audio.addEventListener('timeupdate', () => { if (cur && S.trim && seg.b && !audio.paused && audio.currentTime >= seg.b - 0.05 && audio.currentTime < (audio.duration || 1e9) - 0.05) passEnd(); });
-  audio.addEventListener('play', () => { graph(); changed(); posState(); });
-  audio.addEventListener('pause', () => { changed(); posState(); });
+  audio.addEventListener('play', () => { graph(); if (LP.on) loopOff(false); changed(); posState(); });
+  audio.addEventListener('pause', () => { if (LP.quiet) return; changed(); posState(); });
   audio.addEventListener('loadedmetadata', () => { seg = segment(audio.duration || 0); drawSeek(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running' && cur && !audio.paused) actx.resume().catch(() => {}); });
 
@@ -314,16 +414,16 @@ function create(opt){
     try {
       if (cur){ const m = opt.meta(cur); navigator.mediaSession.metadata = new MediaMetadata({ title: m.title, artist: m.artist || 'AUDIO ARCHIVER', album: m.album || 'AUDIO ARCHIVER',
         artwork: [{src: opt.art + 'icon-192.png', sizes:'192x192', type:'image/png'}, {src: opt.art + 'icon-512.png', sizes:'512x512', type:'image/png'}] }); }
-      navigator.mediaSession.playbackState = !cur ? 'none' : audio.paused ? 'paused' : 'playing';
+      navigator.mediaSession.playbackState = !cur ? 'none' : isPaused() ? 'paused' : 'playing';
     } catch(e){}
   }
   function posState(){ try { if (cur && navigator.mediaSession && navigator.mediaSession.setPositionState && isFinite(audio.duration) && audio.duration > 0)
     navigator.mediaSession.setPositionState({duration: audio.duration, playbackRate: audio.playbackRate || 1, position: Math.min(audio.duration, audio.currentTime || 0)}); } catch(e){} }
   if ('mediaSession' in navigator){
     const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch(e){} };
-    h('play', () => { graph(); if (cur) audio.play().catch(() => {}); else toggle(); }); h('pause', () => audio.pause());
+    h('play', () => { graph(); if (LP.on) lpResume(); else if (cur) audio.play().catch(() => {}); else toggle(); }); h('pause', () => { if (LP.on) lpPause(); else audio.pause(); });
     h('nexttrack', next); h('previoustrack', prev);
-    h('seekto', d => { if (cur && d && isFinite(d.seekTime)) { audio.currentTime = d.seekTime; posState(); } });
+    h('seekto', d => { if (LP.on) loopOff(LP.playing); if (cur && d && isFinite(d.seekTime)) { audio.currentTime = d.seekTime; posState(); } });
     h('seekbackward', d => { if (cur) audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 10)); });
     h('seekforward', d => { if (cur) audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 10)); });
   }
@@ -339,8 +439,9 @@ function create(opt){
     <button class="aa-b aa-next" data-a="next" aria-label="Next song">${I.next}</button>
     <button class="aa-np-mid" data-a="where" title="Show this song in the list"><span class="aa-np-t">No signal. Press play.</span><span class="aa-np-s"></span></button>
     <span class="aa-np-x"></span>
+    <span class="aa-lpw"><button class="aa-b aa-lpb" data-a="sloop" aria-pressed="false" title="LOOP: find the catchiest part that loops cleanly and play it as one endless song"><b>LOOP</b><span class="aa-lpr"></span></button><button class="aa-b aa-lpn" data-a="snext" title="Next best loop" aria-label="Next best loop" hidden>↻</button></span>
     <button class="aa-b aa-fxt" data-a="rack" aria-expanded="false" aria-controls="aaRack" title="Show or hide every control">FX<b class="aa-car"></b><i></i></button>
-    <div class="aa-seek" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="aa-seg"></i><i class="aa-fill"></i></div>
+    <div class="aa-seek" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="aa-seg"></i><i class="aa-lp" hidden></i><i class="aa-fill"></i></div>
   </div>
   <div class="aa-strip"><div class="aa-vsw" role="radiogroup" aria-label="Voice">${VOICE_MODES.map(([v, l, h]) => `<button data-voice="${v}" role="radio" title="${h}">${l}</button>`).join('')}</div><div class="aa-presets" role="group" aria-label="Quick presets"></div><div class="aa-sum" aria-live="polite"></div></div>
   <div class="aa-rack" id="aaRack" hidden>
@@ -364,13 +465,14 @@ function create(opt){
       <div class="aa-c" data-ck="warmth"><div class="aa-ch">Warmth<output data-o="warmth"></output></div><div class="aa-cb"><input type="range" data-k="warmth" min="-9" max="9" step="0.5" aria-label="Warmth"></div></div>
       <div class="aa-c" data-ck="sparkle"><div class="aa-ch">Sparkle<output data-o="sparkle"></output></div><div class="aa-cb"><input type="range" data-k="sparkle" min="-9" max="9" step="0.5" aria-label="Sparkle"></div></div>
       <div class="aa-c" data-ck="tape,phone"><div class="aa-ch">Color</div><div class="aa-cb seg"><button data-tog="tape" title="Worn old cassette: boxy, fuzzy, wobbly, hissy">Tape</button><button data-tog="phone" title="Clear and punchy on phone speakers">Phone</button></div></div>
+      <div class="aa-c s2 aa-eq" data-ck="eqLo,eqHi,eqWarm,eqAir"><div class="aa-ch">EQ<output>tap to stack</output></div><div class="aa-cb seg" role="group" aria-label="EQ"><button data-tog="eqLo" title="LOW CUT: rolls off rumble, wind and handling thumps below 120 Hz">Low cut</button><button data-tog="eqHi" title="HIGH CUT: rounds off hiss and harsh highs above 6 kHz">High cut</button><button data-tog="eqWarm" title="WARM: +4 dB of body around 180 Hz and a gentle top roll-off">Warm</button><button data-tog="eqAir" title="AIR: +4 dB of shimmer above 8 kHz">Air</button></div></div>
       <div class="aa-c" data-ck="dice"><div class="aa-ch">Random</div><div class="aa-cb seg"><button data-tog="dice" title="A random sound for every song">Dice</button></div></div>
       <div class="aa-c"><div class="aa-ch">Everything</div><div class="aa-cb seg"><button class="aa-reset" data-a="reset">Reset all</button></div></div>
     </div></section>
   </div>`;
   const q = s => deck.querySelector(s), qa = s => deck.querySelectorAll(s);
   // control groups: each folds to a one-line summary; on phones they act as an accordion
-  const GROUPS = {sound: ['speed','hold','pitch','loud','norm'], time: ['start','rev','trim'], queue: ['shuffle','loop','loopN'], tone: ['warmth','sparkle','tape','phone','dice']};
+  const GROUPS = {sound: ['speed','hold','pitch','loud','norm'], time: ['start','rev','trim'], queue: ['shuffle','loop','loopN'], tone: ['warmth','sparkle','tape','phone','dice','eqLo','eqHi','eqWarm','eqAir']};
   const GLS = 'aa_groups', narrow = () => matchMedia('(max-width:760px)').matches;
   let gOpen = {}; try { gOpen = JSON.parse(localStorage.getItem(GLS) || '{}') || {}; } catch(e){}
   const isOpen = g => g in gOpen ? !!gOpen[g] : !narrow();
@@ -381,7 +483,7 @@ function create(opt){
     if (g === 'sound'){ if (S.speed !== 1) a.push(S.speed.toFixed(2) + '× ' + (S.hold ? 'held' : 'vari')); if (S.pitch) a.push((S.pitch > 0 ? '+' : '−') + Math.abs(S.pitch) + ' st'); if (S.loud) a.push('loud ' + fmtDb(S.loud)); if (!S.norm) a.push('levels as recorded'); }
     if (g === 'time'){ if (S.start !== 'begin') a.push('from ' + S.start); if (S.rev) a.push('reverse'); if (S.trim) a.push('trim'); }
     if (g === 'queue'){ if (S.shuffle) a.push('shuffle'); if (S.loop === 'n') a.push('each ' + S.loopN + '×'); if (S.loop === 'song') a.push('repeat ∞'); }
-    if (g === 'tone'){ if (S.warmth) a.push('warmth ' + fmtDb(S.warmth)); if (S.sparkle) a.push('sparkle ' + fmtDb(S.sparkle)); if (S.tape) a.push('tape'); if (S.phone) a.push('phone'); if (S.dice) a.push('dice'); }
+    if (g === 'tone'){ if (S.warmth) a.push('warmth ' + fmtDb(S.warmth)); if (S.sparkle) a.push('sparkle ' + fmtDb(S.sparkle)); if (S.tape) a.push('tape'); if (S.phone) a.push('phone'); if (S.dice) a.push('dice'); for (const [k, l] of [['eqLo','low cut'],['eqHi','high cut'],['eqWarm','warm'],['eqAir','air']]) if (S[k]) a.push(l); }
     return a; }
   if (opt.extras) opt.extras(q('.aa-np-x'));
   const pre = q('.aa-presets');
@@ -396,7 +498,7 @@ function create(opt){
     if (S.speed !== 1) a.push(S.speed.toFixed(2) + '× ' + (S.hold ? 'held' : 'vari')); if (S.pitch) a.push((S.pitch > 0 ? '+' : '') + S.pitch + ' st'); if (S.rev) a.push('reverse');
     if (S.start !== 'begin') a.push('from ' + S.start); if (S.trim) a.push('trim');
     if (S.loud) a.push('loud ' + fmtDb(S.loud)); if (!S.norm) a.push('levels as recorded'); if (S.warmth) a.push('warmth ' + fmtDb(S.warmth)); if (S.sparkle) a.push('sparkle ' + fmtDb(S.sparkle));
-    if (S.tape) a.push('tape'); if (S.phone) a.push('phone'); if (S.dice) a.push('dice');
+    if (S.tape) a.push('tape'); if (S.phone) a.push('phone'); if (S.dice) a.push('dice'); for (const [k, l] of [['eqLo','low cut'],['eqHi','high cut'],['eqWarm','warm'],['eqAir','air']]) if (S[k]) a.push(l);
     return a;
   }
   function sync(){
@@ -418,7 +520,7 @@ function create(opt){
     if (cur){ if (!voiceOk(opt.voiceOf ? opt.voiceOf(cur) : cur, m)){ if (!audio.paused) next(); } else reload(false); } }
   function change(patch, why){
     const was = {rev: S.rev, pitch: S.pitch}; Object.assign(S, patch); clean(S); save();
-    if ('speed' in patch || 'hold' in patch) applyRate();
+    if ('speed' in patch || 'hold' in patch){ applyRate(); if (LP.on && LP.playing && lpRate() !== LP.rate) lpStart(lpPos() - LP.seg.a); }
     applySound();
     if (cur && (was.rev !== S.rev || was.pitch !== S.pitch)) reload(was.rev !== S.rev);
     if ('trim' in patch && cur && isFinite(audio.duration)) { seg = segment(audio.duration); }
@@ -427,7 +529,7 @@ function create(opt){
   }
   let reT = null;
   function reload(flip){ clearTimeout(reT); reT = setTimeout(async () => {
-    if (!cur) return; const t = cur, was = !audio.paused, at = audio.currentTime, d = audio.duration || 0, myTok = ++tok;
+    if (!cur) return; const lpWas = LP.on && LP.playing; if (LP.on) loopOff(false); const t = cur, was = lpWas || !audio.paused, at = audio.currentTime, d = audio.duration || 0, myTok = ++tok;
     let src; try { src = await opt.resolve(t); } catch(e){ return; } if (!src || myTok !== tok) return;
     const p = await playable(t, src); if (myTok !== tok) return;
     if (playUrl) URL.revokeObjectURL(playUrl); playUrl = p.own ? p.url : null;
@@ -450,6 +552,7 @@ function create(opt){
       opt.toast && opt.toast(p.id === 'normal' ? 'Back to straight playback.' : p.label + ': ' + p.hint.toLowerCase() + '.'); return; }
     const a = b.dataset.a;
     if (a === 'play') toggle(); else if (a === 'next') next(); else if (a === 'prev') prev();
+    else if (a === 'sloop') loopPress(); else if (a === 'snext') loopNext();
     else if (a === 'rack') setOpen(q('#aaRack').hidden);
     else if (a === 'reset'){ change(Object.assign({}, DEF)); opt.toast && opt.toast('Every control is back to normal.'); }
     else if (a === 'where' && cur && opt.reveal) opt.reveal(cur);
@@ -460,23 +563,27 @@ function create(opt){
     else if (e.shiftKey && e.key === 'ArrowRight'){ e.preventDefault(); next(); }
     else if (e.shiftKey && e.key === 'ArrowLeft'){ e.preventDefault(); prev(); }
   });
-  { const bar = q('.aa-seek'); const seekTo = e => { if (!cur || !isFinite(audio.duration)) return; const r = bar.getBoundingClientRect(); audio.currentTime = clamp((e.clientX - r.left) / r.width, 0, 1) * audio.duration; drawSeek(); posState(); };
+  { const bar = q('.aa-seek'); const seekTo = e => { if (!cur || !isFinite(audio.duration)) return; const r = bar.getBoundingClientRect(), fr = clamp((e.clientX - r.left) / r.width, 0, 1); if (LP.on){ if (lpSeekTo(fr * audio.duration)) return; loopOff(false); audio.play().catch(() => {}); } audio.currentTime = fr * audio.duration; drawSeek(); posState(); };
     bar.addEventListener('pointerdown', e => { if (!cur) return; bar.setPointerCapture(e.pointerId); seekTo(e); });
     bar.addEventListener('pointermove', e => { if (bar.hasPointerCapture(e.pointerId)) seekTo(e); });
-    bar.addEventListener('keydown', e => { if (!cur) return; if (e.key === 'ArrowRight'){ audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); } else if (e.key === 'ArrowLeft'){ audio.currentTime = Math.max(0, audio.currentTime - 5); } }); }
+    bar.addEventListener('keydown', e => { if (!cur || LP.on) return; if (e.key === 'ArrowRight'){ audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); } else if (e.key === 'ArrowLeft'){ audio.currentTime = Math.max(0, audio.currentTime - 5); } }); }
   let lastTxt = '';
   function drawSeek(){
-    const d = cur && isFinite(audio.duration) ? audio.duration : 0, t = cur ? audio.currentTime : 0;
+    const d = cur && isFinite(audio.duration) ? audio.duration : 0, t = cur ? (LP.on ? (srcRev ? d - lpPos() : lpPos()) : audio.currentTime) : 0;
+    { const lp = q('.aa-lp'), lb = q('.aa-lpb'), on = LP.on && LP.seg && d;
+      if (on){ const a = srcRev ? d - LP.seg.b : LP.seg.a; lp.style.left = (a / d * 100) + '%'; lp.style.width = (LP.seg.L / d * 100) + '%'; } lp.hidden = !on;
+      const lab = on ? `${fmt(LP.seg.a)}–${fmt(LP.seg.b)}` : ''; if (lb._l !== lab){ lb._l = lab; q('.aa-lpr').textContent = lab; lb.setAttribute('aria-pressed', String(!!on)); lb.setAttribute('aria-label', on ? `LOOP on, ${lab}. Press to play the whole song` : 'LOOP: play the catchiest part as one endless song'); }
+      q('.aa-lpn').hidden = !(on && LP.res && LP.res.l.length > 1); }
     const f = q('.aa-fill'), sg = q('.aa-seg');
     f.style.transform = `scaleX(${d ? clamp(t / d, 0, 1) : 0})`;
     if (d && (S.trim || seg.a > 0.01)){ sg.style.left = (seg.a / d * 100) + '%'; sg.style.width = ((seg.b - seg.a) / d * 100) + '%'; sg.hidden = false; } else sg.hidden = true;
     const N = S.loop === 'song' ? '∞' : S.loop === 'n' ? S.loopN : 1;
-    const txt = cur ? `${fmt(t)} / ${d ? fmt(d) : '–:––'}${N !== 1 ? ` · pass ${pass + 1}/${N}` : ''}${opt.subline ? ' · ' + opt.subline(cur) : ''}` : '';
+    const txt = cur ? `${LP.on && LP.seg ? `LOOP ${fmt(LP.seg.a)}–${fmt(LP.seg.b)} · ` : ''}${fmt(t)} / ${d ? fmt(d) : '–:––'}${N !== 1 && !LP.on ? ` · pass ${pass + 1}/${N}` : ''}${opt.subline ? ' · ' + opt.subline(cur) : ''}` : '';
     if (txt !== lastTxt){ lastTxt = txt; q('.aa-np-s').textContent = txt; q('.aa-seek').setAttribute('aria-valuenow', d ? Math.round(t / d * 100) : 0); }
   }
-  (function loop(){ if (cur && !audio.paused) drawSeek(); requestAnimationFrame(loop); })();
+  (function loop(){ if (cur && !isPaused()) drawSeek(); requestAnimationFrame(loop); })();
   function changed(){
-    const on = !!cur, paused = !on || audio.paused;
+    const on = !!cur, paused = !on || isPaused();
     const pb = q('.aa-play'); pb.innerHTML = paused ? I.play : I.pause; pb.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     q('.aa-np-t').textContent = on ? opt.meta(cur).title : (opt.idle ? opt.idle() : 'No signal. Press play.');
     deck.classList.toggle('idle', !on); deck.classList.toggle('playing', on && !paused);
@@ -486,12 +593,13 @@ function create(opt){
   sync(); changed();
   return {
     play, toggle, next, prev, stop, forget, settings: S, change,
-    get current(){ return cur; }, get currentKey(){ return curKey; }, get paused(){ return audio.paused; },
-    refreshSound: applySound, refreshTitle: changed, analysis: () => an, frac: () => (cur && audio.duration ? audio.currentTime / audio.duration : 0),
+    get current(){ return cur; }, get currentKey(){ return curKey; }, get paused(){ return isPaused(); },
+    refreshSound: applySound, refreshTitle: changed, analysis: () => an, frac: () => (cur && audio.duration ? (LP.on ? (srcRev ? audio.duration - lpPos() : lpPos()) : audio.currentTime) / audio.duration : 0),
+    loop: () => LP.on && LP.seg ? {a: LP.seg.a, b: LP.seg.b, key: LP.tk} : null, loopOn: () => LP.on ? null : loopOn(null), loopOff: () => loopOff(true), loopNext,
     isRev: () => srcRev, ensure: graph, say,
     // position inside the recording in seconds (same either direction), and jumping to one
-    posSec: () => { const d = audio.duration; if (!curKey || !isFinite(d)) return null; return srcRev ? d - audio.currentTime : audio.currentTime; },
-    seekSec: t => { const d = audio.duration; if (!curKey || loading || !isFinite(d)) return false; try { audio.currentTime = Math.max(0, Math.min(d - 0.05, srcRev ? d - t : t)); } catch(e){ return false; } if (audio.paused) audio.play().catch(() => {}); return true; }
+    posSec: () => { const d = audio.duration; if (!curKey || !isFinite(d)) return null; if (LP.on) return lpPos(); return srcRev ? d - audio.currentTime : audio.currentTime; },
+    seekSec: t => { const d = audio.duration; if (!curKey || loading || !isFinite(d)) return false; if (LP.on){ if (lpSeekTo(t)) return true; loopOff(false); } try { audio.currentTime = Math.max(0, Math.min(d - 0.05, srcRev ? d - t : t)); } catch(e){ return false; } if (audio.paused) audio.play().catch(() => {}); return true; }
   };
 }
 

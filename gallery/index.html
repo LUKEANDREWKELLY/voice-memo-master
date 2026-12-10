@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://lukeandrewkelly.github.io/voice-memo-master/og-image.png">
 <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../aa.css?v=202612091611">
+<link rel="stylesheet" href="../aa.css?v=202612101830">
 <style>
 .top{position:sticky;top:0;z-index:30;padding-top:var(--safeT);background:var(--page)}
 .bar1{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--grid)}
@@ -64,11 +64,12 @@ footer{padding:10px 8px;font-size:10px;color:var(--muted);border-top:1px solid v
 </main>
 <div class="toast" id="toast" hidden role="status"></div>
 <audio id="player" preload="none" playsinline></audio>
-<script src="../aa-player.js?v=202612091611"></script>
-<script src="../aa-room.js?v=202612091611"></script>
-<script src="../aa-tape.js?v=202612091611"></script>
-<script src="../aa-tx.js?v=202612091611"></script>
-<script src="../aa-text.js?v=202612091611"></script>
+<script src="../aa-loop.js?v=202612101830"></script>
+<script src="../aa-player.js?v=202612101830"></script>
+<script src="../aa-room.js?v=202612101830"></script>
+<script src="../aa-tape.js?v=202612101830"></script>
+<script src="../aa-tx.js?v=202612101830"></script>
+<script src="../aa-text.js?v=202612101830"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), player = $('#player'), listEl = $('#list');
@@ -217,8 +218,9 @@ applyTheme(document.documentElement.dataset.theme || 'original');
 function wave(cv, s){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext('2d'); c.scale(dpr, dpr); const pk = s.peaks || [], n = pk.length; if (!n) return; const bw = W / n;
   const at = P.currentKey === s.id && player.duration ? (P.isRev() ? 1 - P.frac() : P.frac()) : -1;
+  { const lp = P.loop && P.loop(), d = player.duration; if (lp && lp.key === s.id && d){ c.fillStyle = WC.play; c.globalAlpha = .2; c.fillRect(lp.a / d * W, 0, (lp.b - lp.a) / d * W, H); c.globalAlpha = 1; } }
   for (let i = 0; i < n; i++){ const h = Math.max(1, (pk[i] / 99) * (H - 2)); c.fillStyle = at >= 0 && (i + .5) / n <= at ? WC.play : at >= 0 ? WC.off : WC.on; c.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h); } }
-(function loop(){ if (P.currentKey && !player.paused){ const c = listEl.querySelector('.row.on canvas'), x = byId.get(P.currentKey); if (c && x) wave(c, x); } requestAnimationFrame(loop); })();
+(function loop(){ if (P.currentKey && !P.paused){ const c = listEl.querySelector('.row.on canvas'), x = byId.get(P.currentKey); if (c && x) wave(c, x); } requestAnimationFrame(loop); })();
 let listRaf = 0, sr = 0; window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; drawRows(false); }); }, {passive:true});
 window.addEventListener('resize', () => { if (rowHeight() !== rowH) render(); else drawRows(true); });
 if (window.ResizeObserver){ const ro = new ResizeObserver(() => { if (!listRaf) listRaf = requestAnimationFrame(() => { listRaf = 0; drawRows(false); }); }); ro.observe(document.body); }
@@ -265,7 +267,7 @@ async function refresh(first){
 let liveT = null; const schedule = () => { clearTimeout(liveT); if (!document.hidden) liveT = setTimeout(async () => { await refresh(false); schedule(); }, 20000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refresh(false); schedule(); } });
 refresh(true).then(schedule);
-$('#build').textContent = 'Build 202612091611.';
+$('#build').textContent = 'Build 202612101830.';
 })();
 </script>
 </body>
