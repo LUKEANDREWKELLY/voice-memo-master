@@ -1,0 +1,1 @@
+{"id":"ad7d3a4fb183470da58f","lang":"en","model":"whisper-small","speech":true,"words":6,"text":"All right, this is another pass.","segs":[{"s":0.0,"e":2.7,"t":"All right, this is another pass.","w":[[0.0,0.3,"All"],[0.3,0.18,"right,"],[0.54,0.16,"this"],[0.7,0.14,"is"],[0.84,0.26,"another"],[1.1,1.64,"pass."]]}]}

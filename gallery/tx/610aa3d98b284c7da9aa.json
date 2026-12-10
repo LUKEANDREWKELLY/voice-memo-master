@@ -1,0 +1,1 @@
+{"id":"610aa3d98b284c7da9aa","lang":"en","model":"whisper-small","speech":true,"words":8,"text":"Alright, this is some part of the chore.","segs":[{"s":0.0,"e":2.3,"t":"Alright, this is some part of the chore.","w":[[0.0,0.38,"Alright,"],[0.52,0.08,"this"],[0.6,0.16,"is"],[0.76,0.26,"some"],[1.02,0.74,"part"],[1.76,0.14,"of"],[1.9,0.08,"the"],[1.98,0.28,"chore."]]}]}
